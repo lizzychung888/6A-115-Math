@@ -804,8 +804,8 @@
         tag: '拼圖合體法',
         formula: '20 × 20 × 3.14 ＝ 1256 (m²)',
         steps: [
-          '觀察圖形：有 4 個一模一樣的 1/4 圓扇形，半徑都是 20 公尺。',
-          '點擊左邊圖形：4 個 1/4 圓旋轉靠攏，剛好拼成 1 個完整的圓！',
+          '觀察圖形：原圖是 4 個一模一樣的 1/4 圓扇形交錯排成風車形狀，半徑都是 20 公尺。',
+          '點擊左邊圖形：4 個 1/4 圓各自旋轉並靠攏，剛好拼成 1 個完整的圓！',
           '直接算圓面積：20 × 20 × 3.14 ＝ 1256 平方公尺。',
         ],
       },
@@ -908,13 +908,25 @@
       {
         id: 'sheep2',
         cat: 'sheep',
-        title: '牛羊吃草（繩長超過牆壁轉彎！）',
-        tag: '繩子繞過牆角轉彎',
+        title: '牛羊吃草（繩長 30m 繞過一角）',
+        tag: '繩子繞過一個牆角',
         formula: '30 × 30 × 3.14 × 3/4 ＋ 10 × 10 × 3.14 × 1/4 ＝ 2198 (m²)',
         steps: [
           '第一步（藍色大扇形）：繩長 30m 先掃過倉庫外面 3/4 圓 → 30 × 30 × 3.14 × 3/4 ＝ 2119.5 m²。',
-          '第二步（關鍵轉折！）：當繩子往上拉直貼到倉庫左邊牆壁時，倉庫寬只有 20m，繩子還多出 30 − 20 ＝ 10 公尺！',
+          '第二步（關鍵轉折！）：當繩子往上拉直貼到倉庫右邊牆壁時，倉庫寬只有 20m，繩子還多出 30 − 20 ＝ 10 公尺！',
           '第三步（粉紅小扇形）：多出來的 10m 繩子以「倉庫右上轉角」為新圓心，繼續掃出一個半徑 10m 的 1/4 圓（78.5 m²），兩塊相加 ＝ 2198 m²！',
+        ],
+      },
+      {
+        id: 'sheep3',
+        cat: 'sheep',
+        title: '牛羊吃草（繩長 50m 繞過兩角・三個扇形！）',
+        tag: '繩長超長・形成三個扇形',
+        formula: '50×50×3.14×3/4 ＋ 30×30×3.14×1/4 ＋ 10×10×3.14×1/4 ＝ 6672.5 (m²)',
+        steps: [
+          '第一個扇形（藍色 3/4 圓）：以栓繩處為圓心、半徑 50m 的 3/4 圓 → 50 × 50 × 3.14 × 3/4 ＝ 5887.5 m²。',
+          '第二個扇形（粉紅 1/4 圓）：往上超過寬 20m 牆壁，多出 50 − 20 ＝ 30m 繩子繞過右上角 → 30 × 30 × 3.14 × 1/4 ＝ 706.5 m²。',
+          '第三個扇形（橘黃 1/4 圓）：往左超過長 40m 牆壁，多出 50 − 40 ＝ 10m 繩子繞過左下角 → 10 × 10 × 3.14 × 1/4 ＝ 78.5 m²。三個扇形相加 ＝ 6672.5 m²！',
         ],
       },
     ];
@@ -1000,10 +1012,10 @@
     const FILL_BLUE = 'rgba(2, 132, 199, 0.14)';
     const FILL_AMBER = 'rgba(245, 158, 11, 0.28)';
 
-    function SvgLabel({ x, y, children, color = INK, anchor = 'middle', size = 14 }) {
+    function SvgLabel({ x, y, children, color = INK, anchor = 'middle', size = 14, strokeColor = '#F0F9FF' }) {
       return (
         <text x={x} y={y} textAnchor={anchor} fontSize={size} fontWeight="800" fill={color}
-          fontFamily="Fredoka, 'Noto Sans TC', sans-serif" paintOrder="stroke" stroke="#F0F9FF" strokeWidth="4" strokeLinejoin="round">
+          fontFamily="Fredoka, 'Noto Sans TC', sans-serif" paintOrder="stroke" stroke={strokeColor} strokeWidth="4" strokeLinejoin="round">
           {children}
         </text>
       );
@@ -1241,24 +1253,32 @@
       const SAND_HOT = '#F59E0B';
 
       if (id === 'wb1') {
-        const cx = 200, cy = 125, r = 64;
+        // 風車四葉形：原圖為 4 個 1/4 圓交錯成風車狀（同習作圖形 ①），點擊後各自旋轉合併成 1 個完整圓
+        const cx = 200, cy = 122, r = 64;
+        const blades = [
+          { key: 'tl', x0: cx - r, y0: cy - r, d: `M0,0 L${r},0 A${r},${r} 0 0,1 0,${r} Z`, rot: 180, lblX: cx + r + 18, lblY: cy - r / 2 },
+          { key: 'tr', x0: cx + r, y0: cy - r, d: `M0,0 L0,${r} A${r},${r} 0 0,1 ${-r},0 Z`, rot: 180 },
+          { key: 'br', x0: cx + r, y0: cy + r, d: `M0,0 L${-r},0 A${r},${r} 0 0,1 0,${-r} Z`, rot: 180 },
+          { key: 'bl', x0: cx - r, y0: cy + r, d: `M0,0 L0,${-r} A${r},${r} 0 0,1 ${r},0 Z`, rot: 180 },
+        ];
         return (
           <svg viewBox={`0 0 ${W} ${H}`}>
-            <g className="morph-slide" style={{ transform: anim ? 'translate(0,0)' : 'translate(-12px,-12px)' }}>
-              <path d={`M${cx} ${cy} L${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx} ${cy-r} Z`} fill={SAND} stroke={INK} strokeWidth="2.5" />
-            </g>
-            <g className="morph-slide" style={{ transform: anim ? 'translate(0,0)' : 'translate(12px,-12px)' }}>
-              <path d={`M${cx} ${cy} L${cx} ${cy-r} A${r} ${r} 0 0 1 ${cx+r} ${cy} Z`} fill={SAND} stroke={INK} strokeWidth="2.5" />
-            </g>
-            <g className="morph-slide" style={{ transform: anim ? 'translate(0,0)' : 'translate(12px,12px)' }}>
-              <path d={`M${cx} ${cy} L${cx+r} ${cy} A${r} ${r} 0 0 1 ${cx} ${cy+r} Z`} fill={SAND} stroke={INK} strokeWidth="2.5" />
-            </g>
-            <g className="morph-slide" style={{ transform: anim ? 'translate(0,0)' : 'translate(-12px,12px)' }}>
-              <path d={`M${cx} ${cy} L${cx} ${cy+r} A${r} ${r} 0 0 1 ${cx-r} ${cy} Z`} fill={SAND} stroke={INK} strokeWidth="2.5" />
-            </g>
-            <SvgLabel x={cx + r / 2} y={cy - 8} size={13}>半徑 20m</SvgLabel>
+            <rect x={cx - r} y={cy - r} width={r * 2} height={r * 2} fill="none" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="4 4" opacity={anim ? 0.25 : 0.8} />
+            {blades.map(b => (
+              <g
+                key={b.key}
+                className="morph-slide"
+                style={{
+                  transform: anim ? `translate(${cx}px, ${cy}px) rotate(${b.rot}deg)` : `translate(${b.x0}px, ${b.y0}px) rotate(0deg)`,
+                }}
+              >
+                <path d={b.d} fill={anim ? SAND_HOT : SAND} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+              </g>
+            ))}
+            <SvgLabel x={cx + r + 20} y={cy - r / 2} size={13}>20m</SvgLabel>
+            <SvgLabel x={cx - r / 2} y={cy + r + 20} size={13}>20m</SvgLabel>
             <SvgLabel x={200} y={242} color={anim ? MINT : SKY} size={14}>
-              {anim ? '✨ 4 個 1/4 圓合體 ＝ 1 個半徑 20m 的完整圓！' : '點下方按鈕看 4 片葉片拼在一起！'}
+              {anim ? '✨ 4 個風車葉片旋轉合體 ＝ 1 個半徑 20m 的完整圓！' : '點擊圖形看 4 片風車葉片旋轉拼成一個圓！'}
             </SvgLabel>
           </svg>
         );
@@ -1385,71 +1405,95 @@
             <path d={`M${x0} ${y0} A${s} ${s} 0 0 1 ${x0+s} ${y0+s} A${s} ${s} 0 0 1 ${x0} ${y0} Z`} fill="#FFFFFF" stroke={SKY} strokeWidth="2.5" />
             {anim && <line x1={x0} y1={y0} x2={x0+s} y2={y0+s} stroke={RED} strokeWidth="3" strokeDasharray="6 4" />}
             <SvgLabel x={x0 + s / 2} y={y0 + s + 22} size={13}>正方形邊長 40 公分</SvgLabel>
-            <SvgLabel x={200} y={242} color={anim ? RED : SKY} size={14}>
-              {anim ? '✨ 一塊鋪色 ＝ 正方形 − 1/4圓，兩塊再 × 2！' : '觀察右上與左下兩塊對稱的鋪色'}
+            <SvgLabel x={200} y={242} color={anim ? RED : SKY} size={13}>
+              {anim ? '✨ 右上角 1 塊 ＝ 正方形 − 1/4圓，兩塊再 × 2！' : '空白處是兩片 1/4 圓交疊而成的葉片'}
             </SvgLabel>
           </svg>
         );
       }
 
       if (id === 'wb8') {
-        const x0 = 135, y0 = 36, s = 130, r = 43;
+        const x0 = 135, y0 = 32, s = 132, r = 44;
         return (
           <svg viewBox={`0 0 ${W} ${H}`}>
-            <rect x={x0} y={y0} width={s} height={s} fill={SAND} stroke={INK} strokeWidth="2.5" strokeDasharray="5 4" />
-            <path d={`M${x0} ${y0} L${x0+r} ${y0} A${r} ${r} 0 0 1 ${x0} ${y0+r} Z`} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2" />
-            <path d={`M${x0+s} ${y0} L${x0+s} ${y0+r} A${r} ${r} 0 0 1 ${x0+s-r} ${y0} Z`} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2" />
-            <path d={`M${x0+s} ${y0+s} L${x0+s-r} ${y0+s} A${r} ${r} 0 0 1 ${x0+s} ${y0+s-r} Z`} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2" />
-            <path d={`M${x0} ${y0+s} L${x0} ${y0+s-r} A${r} ${r} 0 0 1 ${x0+r} ${y0+s} Z`} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2" />
-            <SvgLabel x={x0 + s / 2} y={y0 + s + 22} size={13}>邊長 5 + 5 + 5 ＝ 15 公分</SvgLabel>
-            <SvgLabel x={200} y={242} color={anim ? RED : SKY} size={14}>
-              {anim ? '✨ 15×15 正方形 − 4 個紅角落（合起來＝1個半徑 5 的圓）！' : '大正方形邊長是 3 個 5 公分'}
+            <rect x={x0} y={y0} width={s} height={s} fill={SAND} stroke={INK} strokeWidth="2" strokeDasharray="5 4" />
+            <path d={`M${x0+r} ${y0} A${r} ${r} 0 0 1 ${x0} ${y0+r} L${x0} ${y0} Z`} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2" />
+            <path d={`M${x0+s-r} ${y0} A${r} ${r} 0 0 0 ${x0+s} ${y0+r} L${x0+s} ${y0} Z`} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2" />
+            <path d={`M${x0} ${y0+s-r} A${r} ${r} 0 0 1 ${x0+r} ${y0+s} L${x0} ${y0+s} Z`} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2" />
+            <path d={`M${x0+s} ${y0+s-r} A${r} ${r} 0 0 0 ${x0+s-r} ${y0+s} L${x0+s} ${y0+s} Z`} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2" />
+            <SvgLabel x={x0 + s / 2} y={y0 + s + 22} size={13}>邊長 5 + 5 + 5 = 15 公分</SvgLabel>
+            <SvgLabel x={200} y={242} color={anim ? RED : SKY} size={13}>
+              {anim ? '✨ 15×15 大正方形 − 4 個 1/4 圓（合起來 1 個整圓）！' : '四個角落各挖掉一個半徑 5 的 1/4 圓'}
             </SvgLabel>
           </svg>
         );
       }
 
-      if (id === 'sheep1' || id === 'sheep2') {
-        const bx = 135, by = 105, bw = 104, bh = 52;
-        const px = bx + bw, py = by + bh;
-        const rBig = id === 'sheep1' ? 52 : 78;
-        const rSmall = 26;
-        const tx = bx + bw, ty = by;
+      if (id === 'sheep1' || id === 'sheep2' || id === 'sheep3') {
+        const bx = 148, by = 104, bw = 96, bh = 48; // 倉庫比例 40m : 20m = 96 : 48 (1m = 2.4px)
+        const px = bx + bw, py = by + bh; // 栓繩點（倉庫右下角）
+        const rBig = id === 'sheep1' ? 48 : id === 'sheep2' ? 72 : 120; // 20m=48px, 30m=72px, 50m=120px
+        const rTopTurn = id === 'sheep2' ? 24 : 72; // 繞過右上角剩餘繩長：10m=24px, 30m=72px
+        const rLeftTurn = 24; // 繩長50m繞過左下角剩餘繩長：50-40=10m=24px
+        const tx = bx + bw, ty = by; // 右上轉角
+        const lx = bx, ly = by + bh; // 左下轉角
 
         return (
           <svg viewBox={`0 0 ${W} ${H}`}>
             <rect x={15} y={10} width={370} height={212} rx={16} fill="#ECFDF5" stroke="#A7F3D0" strokeWidth="2" />
+            {/* 第一個扇形：藍色 3/4 圓 */}
             <path
               d={`M${px} ${py} L${px} ${py - rBig} A${rBig} ${rBig} 0 1 1 ${px - rBig} ${py} Z`}
-              fill="rgba(2, 132, 199, 0.24)"
+              fill="rgba(2, 132, 199, 0.22)"
               stroke={SKY}
               strokeWidth="2.5"
               style={{ opacity: anim ? 1 : 0.35, transition: 'opacity 0.5s' }}
             />
-            {id === 'sheep2' && (
+            {/* 第二個扇形：粉紅轉角 1/4 圓（繞過右上角） */}
+            {(id === 'sheep2' || id === 'sheep3') && (
               <path
-                d={`M${tx} ${ty} L${tx - rSmall} ${ty} A${rSmall} ${rSmall} 0 0 1 ${tx} ${ty - rSmall} Z`}
-                fill="rgba(236, 72, 153, 0.35)"
+                d={`M${tx} ${ty} L${tx - rTopTurn} ${ty} A${rTopTurn} ${rTopTurn} 0 0 1 ${tx} ${ty - rTopTurn} Z`}
+                fill="rgba(236, 72, 153, 0.32)"
                 stroke={RED}
-                strokeWidth="3"
+                strokeWidth="2.8"
                 style={{ opacity: anim ? 1 : 0.2, transition: 'opacity 0.7s' }}
               />
             )}
-            <rect x={bx} y={by} width={bw} height={bh} fill="#D97706" stroke={INK} strokeWidth="3" />
-            <SvgLabel x={bx + bw / 2} y={by + bh / 2 + 5} color="#FFFFFF" size={13}>倉庫</SvgLabel>
-            <SvgLabel x={bx + bw / 2} y={by + bh + 18} size={12}>長 40m</SvgLabel>
-            <SvgLabel x={bx - 18} y={by + bh / 2 + 4} size={12}>20m</SvgLabel>
-            <line x1={px} y1={py} x2={px + rBig * 0.7} y2={py - rBig * 0.7} stroke={RED} strokeWidth="3" />
-            <circle cx={px} cy={py} r="4.5" fill={RED} />
-            <text x={px + rBig * 0.72} y={py - rBig * 0.72} fontSize="22">🐑</text>
-            <SvgLabel x={px + 42} y={py - 12} color={RED} size={13}>繩長 {id === 'sheep1' ? '20m' : '30m'}</SvgLabel>
-            {id === 'sheep2' && anim && (
-              <SvgLabel x={tx - 48} y={ty - 28} color={RED} size={12}>轉角多出 10m！</SvgLabel>
+            {/* 第三個扇形：橘黃轉角 1/4 圓（繩長50m超過長40m，繞過左下角） */}
+            {id === 'sheep3' && (
+              <path
+                d={`M${lx} ${ly} L${lx} ${ly - rLeftTurn} A${rLeftTurn} ${rLeftTurn} 0 0 0 ${lx - rLeftTurn} ${ly} Z`}
+                fill="rgba(245, 158, 11, 0.42)"
+                stroke={AMBER}
+                strokeWidth="2.8"
+                style={{ opacity: anim ? 1 : 0.2, transition: 'opacity 0.9s' }}
+              />
             )}
-            <SvgLabel x={200} y={244} color={anim ? MINT : SKY} size={13}>
+            {/* 倉庫本體與深色描邊白字 */}
+            <rect x={bx} y={by} width={bw} height={bh} fill="#B45309" stroke={INK} strokeWidth="3" />
+            <SvgLabel x={bx + bw / 2} y={by + bh / 2 + 5} color="#FFFFFF" strokeColor="#3D2817" size={14}>倉庫</SvgLabel>
+            <SvgLabel x={bx + bw / 2} y={by + bh + 16} size={12}>長 40m</SvgLabel>
+            <SvgLabel x={bx - 18} y={by + bh / 2 + 4} size={12}>20m</SvgLabel>
+            {/* 繩子與小羊 */}
+            <line x1={px} y1={py} x2={px + Math.min(rBig, 92) * 0.7} y2={py - Math.min(rBig, 92) * 0.7} stroke={RED} strokeWidth="3" />
+            <circle cx={px} cy={py} r="4.5" fill={RED} />
+            <text x={px + Math.min(rBig, 92) * 0.72} y={py - Math.min(rBig, 92) * 0.72} fontSize="20">🐑</text>
+            <SvgLabel x={px + 42} y={py - 10} color={RED} size={12}>繩長 {id === 'sheep1' ? '20m' : id === 'sheep2' ? '30m' : '50m'}</SvgLabel>
+            {id === 'sheep2' && anim && (
+              <SvgLabel x={tx - 46} y={ty - 26} color={RED} size={12}>右上多出 10m！</SvgLabel>
+            )}
+            {id === 'sheep3' && anim && (
+              <>
+                <SvgLabel x={tx - 58} y={ty - 48} color={RED} size={11}>右上多出 30m</SvgLabel>
+                <SvgLabel x={lx - 44} y={ly - 24} color={AMBER} size={11}>左下多出 10m</SvgLabel>
+              </>
+            )}
+            <SvgLabel x={200} y={244} color={anim ? MINT : SKY} size={12}>
               {id === 'sheep1'
                 ? (anim ? '✨ 藍色區域 ＝ 半徑 20m 的 3/4 圓（942 m²）！' : '繩長 20m 剛好等於倉庫寬度，不會轉彎')
-                : (anim ? '✨ 藍色 3/4 圓 (r=30) ＋ 粉紅轉角 1/4 圓 (r=10)！' : '繩長 30m 超過倉庫寬 20m，會繞過轉角！')}
+                : id === 'sheep2'
+                ? (anim ? '✨ 藍色 3/4 圓 (r=30) ＋ 粉紅轉角 1/4 圓 (r=10)！' : '繩長 30m 超過倉庫寬 20m，會繞過右上轉角！')
+                : (anim ? '✨ 藍 3/4 圓 (r=50) ＋ 粉紅 1/4 圓 (r=30) ＋ 橘 1/4 圓 (r=10)！' : '繩長 50m 同時超過寬 20m 與長 40m，會繞過兩個轉角！')}
             </SvgLabel>
           </svg>
         );
