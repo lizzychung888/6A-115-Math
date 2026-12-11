@@ -30,52 +30,55 @@
       --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-body);
-      font-size: 16px;
-      line-height: 1.6;
-      padding: 12px max(14px, env(safe-area-inset-left, 0px)) 56px max(14px, env(safe-area-inset-right, 0px));
+      font-size: 17px;
+      line-height: 1.65;
+      padding: 12px max(12px, env(safe-area-inset-left, 0px)) 64px max(12px, env(safe-area-inset-right, 0px));
     }
     button, input, textarea { font-family: inherit; font-size: inherit; color: inherit; }
-    button { cursor: pointer; }
+    button { cursor: pointer; touch-action: manipulation; }
     :focus-visible { outline: 3px solid var(--amber-deep); outline-offset: 2px; }
-    .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.3; }
-    p { margin: 0; }
+    .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.35; }
+    h2 { font-size: clamp(1.3rem, 3.5vw, 1.55rem); }
+    h3 { font-size: clamp(1.12rem, 3vw, 1.28rem); }
+    p { margin: 0; overflow-wrap: anywhere; }
     .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
     .muted { color: var(--ink-soft); }
-    .small { font-size: 0.86rem; }
+    .small { font-size: 0.94rem; }
 
     /* 頂部糖果島導覽列 */
     .topbar {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
       background: var(--surface); border: 2.5px solid var(--line); border-radius: 20px;
-      padding: 10px 14px; box-shadow: 0 4px 0 rgba(241, 222, 194, 0.6);
+      padding: 12px 16px; box-shadow: 0 4px 0 rgba(241, 222, 194, 0.6);
     }
     .brand { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; text-align: left; }
     .mascot-box {
-      width: 44px; height: 44px; border-radius: 14px; background: var(--amber-soft);
-      border: 2.5px solid var(--amber); display: grid; place-items: center; font-size: 1.5rem; flex: none;
+      width: 48px; height: 48px; border-radius: 14px; background: var(--amber-soft);
+      border: 2.5px solid var(--amber); display: grid; place-items: center; font-size: 1.6rem; flex: none;
     }
-    .brand-title { font-size: 1.22rem; font-weight: 900; color: #9A3412; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-title { font-size: clamp(1.18rem, 3.5vw, 1.38rem); font-weight: 900; color: #9A3412; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .unit-pill {
-      background: var(--pink); color: #fff; font-size: 0.78rem; font-weight: 700;
-      padding: 2px 10px; border-radius: 99px;
+      background: var(--pink); color: #fff; font-size: 0.85rem; font-weight: 700;
+      padding: 3px 11px; border-radius: 99px;
     }
     .spacer { flex: 1; }
     .star-chip {
       display: inline-flex; align-items: center; gap: 6px; background: var(--amber-soft);
-      border: 2px solid var(--amber); color: #92400E; font-weight: 800;
-      padding: 5px 14px; border-radius: 99px;
+      border: 2px solid var(--amber); color: #92400E; font-weight: 800; font-size: 1rem;
+      padding: 6px 14px; border-radius: 99px;
     }
     .nav-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .nav-btn {
       border: 2px solid var(--line); background: var(--surface); border-radius: 99px;
-      padding: 6px 14px; font-weight: 700; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 6px;
-      text-decoration: none; transition: transform 0.08s;
+      padding: 8px 15px; font-weight: 800; font-size: 0.98rem; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; transition: transform 0.08s; min-height: 44px;
     }
     .nav-btn:hover { border-color: var(--amber); }
     .nav-btn.active { background: var(--amber); border-color: var(--amber-deep); color: #fff; box-shadow: 0 3px 0 var(--amber-deep); }
@@ -85,13 +88,13 @@
 
     /* 通用卡片與按鈕 */
     .card {
-      background: var(--surface); border: 2.5px solid var(--line); border-radius: 22px; padding: 16px 18px;
+      background: var(--surface); border: 2.5px solid var(--line); border-radius: 22px; padding: 18px 20px;
       box-shadow: 0 4px 0 rgba(241, 222, 194, 0.45);
     }
     .btn {
-      border: 0; border-radius: 14px; padding: 10px 18px; font-weight: 800;
+      border: 0; border-radius: 14px; padding: 11px 20px; font-weight: 800; font-size: 1rem;
       background: var(--amber); color: #fff; box-shadow: 0 4px 0 var(--amber-deep);
-      transition: transform 0.08s, box-shadow 0.08s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.08s, box-shadow 0.08s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px;
     }
     .btn:hover:not(:disabled) { filter: brightness(1.05); }
     .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--amber-deep); }
@@ -100,13 +103,64 @@
     .btn.sky { background: var(--sky); box-shadow: 0 4px 0 #0369A1; }
     .btn.sky:active:not(:disabled) { box-shadow: 0 1px 0 #0369A1; }
     .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
-    .btn.sm { padding: 6px 12px; font-size: 0.88rem; border-radius: 12px; box-shadow: none; }
+    .btn.sm { padding: 7px 14px; font-size: 0.94rem; border-radius: 12px; box-shadow: none; min-height: 40px; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .island-tag { font-size: 0.86rem; font-weight: 800; opacity: 0.88; }
+    .island-name { font-size: 1.12rem; font-weight: 900; }
 
-    /* 難度切換條 */
-    .diff-bar {
-      background: linear-gradient(90deg, #FEF3C7, #FCE7F3); border: 2.5px solid #FCD34D;
-      border-radius: 20px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    /* 關卡路線圖 */
+    .stage-panel { background: linear-gradient(180deg, #ECFDF5 0%, #FFFFFF 45%); border-color: #A7F3D0; }
+    .nodes-track {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; position: relative;
+    }
+    .nodes-track::before {
+      content: ""; position: absolute; left: 12%; right: 12%; top: 38px; border-top: 4px dashed #A7F3D0; z-index: 0;
+    }
+    .node-btn {
+      position: relative; z-index: 1; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px;
+    }
+    .node-circle {
+      width: 72px; height: 72px; border-radius: 50%; border: 4px solid #CBD5E1; background: #fff;
+      display: grid; place-items: center; font-size: 1.8rem; position: relative; transition: transform 0.15s;
+    }
+    .node-btn:not(:disabled):hover .node-circle { transform: scale(1.08); }
+    .node-btn.open .node-circle { border-color: var(--mint); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.2); }
+    .node-btn.done .node-circle { background: var(--mint-soft); border-color: var(--mint-deep); }
+    .node-btn.locked { cursor: not-allowed; opacity: 0.65; }
+    .check-dot {
+      position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--mint-deep); color: #fff; font-size: 0.85rem; font-weight: 900; display: grid; place-items: center;
+    }
+
+    /* 戰鬥闖關畫面 */
+    .battle-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .figure-box {
+      background: linear-gradient(180deg, #F0F9FF, #E0F2FE); border: 2px solid #BAE6FD; border-radius: 18px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .figure-box.clickable { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+    .figure-box.clickable:hover { border-color: var(--sky); box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15); }
+    .figure-box svg { width: 100%; height: auto; display: block; }
+    .lens-bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .lens-btn {
+      border: 2px solid #7DD3FC; background: #fff; border-radius: 99px; padding: 5px 14px;
+      font-size: 0.9rem; font-weight: 800; color: #0369A1; min-height: 38px;
+    }
+    .lens-btn.active { background: var(--sky); border-color: #0369A1; color: #fff; }
+    .formula-tip {
+      background: #FFFBEB; border: 2px dashed #F59E0B; border-radius: 14px; padding: 10px 14px; font-size: 0.98rem; color: #92400E; font-weight: 700;
+    }
+    .opts { display: flex; flex-direction: column; gap: 10px; }
+    .opt {
+      text-align: left; background: #fff; border: 3px solid var(--line); border-radius: 16px;
+      padding: 13px 16px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 700;
+      display: flex; gap: 12px; align-items: center; min-height: 56px; overflow-wrap: anywhere;
+    }
+    .opt:hover:not(:disabled) { border-color: var(--amber); background: #FFFDF7; }
+    .opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+    .opt .key {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--amber-soft); color: #92400E;
+      display: grid; place-items: center; font-size: 0.95rem; flex: none;
     }
     .diff-toggle {
       display: inline-flex; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 4px; gap: 4px; flex-wrap: wrap;
@@ -213,37 +267,42 @@
     /* 通用圖形與比例尺拆解實驗室 */
     .lab-cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .lab-cat-btn {
-      border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 7px 14px; font-weight: 800; font-size: 0.92rem;
+      border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 9px 16px; font-weight: 800; font-size: 0.98rem; min-height: 44px;
     }
     .lab-cat-btn.active { background: var(--amber); border-color: var(--amber-deep); color: #fff; }
-    .wb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; }
+    .wb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
     .wb-btn {
-      border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 10px;
-      font-weight: 800; font-size: 0.88rem; text-align: left; display: flex; align-items: center; gap: 6px;
+      border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px;
+      font-weight: 800; font-size: 0.95rem; text-align: left; display: flex; align-items: center; gap: 6px; min-height: 46px;
     }
     .wb-btn:hover { border-color: var(--sky); }
     .wb-btn.active { background: var(--sky); border-color: #0369A1; color: #fff; box-shadow: 0 3px 0 #0369A1; }
     .lab-stage { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; margin-top: 8px; }
-    .step-list { display: flex; flex-direction: column; gap: 8px; }
+    .step-list { display: flex; flex-direction: column; gap: 10px; }
     .step-item {
-      border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff;
+      border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; font-size: 1rem;
       transition: all 0.2s;
     }
     .step-item.active { border-color: var(--amber-deep); background: #FFFBEB; box-shadow: 0 3px 0 rgba(217, 119, 6, 0.2); }
-    .formula-card { border-radius: 16px; padding: 12px 14px; border: 2.5px solid #38BDF8; background: #F0F9FF; }
+    .formula-card { border-radius: 16px; padding: 14px 16px; border: 2.5px solid #38BDF8; background: #F0F9FF; }
 
     /* 秘笈卡片與戰績匯出 */
-    .cheat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-    .cheat-card { border-radius: 18px; padding: 14px; border: 2.5px solid var(--line); background: #fff; }
+    .cheat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .cheat-card { border-radius: 18px; padding: 16px; border: 2.5px solid var(--line); background: #fff; font-size: 1rem; }
     .code-box { display: flex; gap: 8px; flex-wrap: wrap; }
     .code-box input {
-      flex: 1; min-width: 200px; font-family: ui-monospace, monospace; font-size: 0.85rem;
-      background: #FFFBEB; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px;
+      flex: 1; min-width: 200px; font-family: ui-monospace, monospace; font-size: 0.92rem;
+      background: #FFFBEB; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px;
     }
     .bar { height: 14px; border-radius: 7px; background: #F1DEC2; overflow: hidden; display: flex; }
     .bar > i { display: block; height: 100%; }
-    .srow { display: grid; grid-template-columns: 125px minmax(0, 1fr) 150px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+    .srow { display: grid; grid-template-columns: 135px minmax(0, 1fr) 165px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
     .srow:last-child { border: 0; }
+    .timeline-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--line); background: #fff; }
+    .resume-banner {
+      background: linear-gradient(90deg, #DBEAFE, #E0F2FE); border: 2.5px solid #38BDF8; border-radius: 18px;
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
 
     .pulse { animation: pulseK 1s ease-in-out infinite; }
     @keyframes pulseK { 50% { opacity: 0.3; } }
@@ -254,10 +313,20 @@
     @media (max-width: 820px) {
       .islands-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .battle-grid, .lab-stage { grid-template-columns: minmax(0, 1fr); }
-      .node-circle { width: 56px; height: 56px; font-size: 1.35rem; }
-      .nodes-track::before { top: 30px; }
-      .srow { grid-template-columns: 100px minmax(0, 1fr); }
+      .node-circle { width: 58px; height: 58px; font-size: 1.45rem; }
+      .nodes-track::before { top: 31px; }
+      .srow { grid-template-columns: 110px minmax(0, 1fr); }
       .srow > :last-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 480px) {
+      body { font-size: 16px; padding-inline: 10px; }
+      .card { padding: 14px; border-radius: 18px; }
+      .islands-grid { grid-template-columns: minmax(0, 1fr); }
+      .nodes-track { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .nodes-track::before { display: none; }
+      .nav-btn { flex: 1 1 auto; justify-content: center; font-size: 0.92rem; padding: 8px 10px; }
+      .btn { width: 100%; }
+      .calc-row .btn, .code-box .btn { width: auto; flex: 1; }
     }
   </style>
 </head>
@@ -889,15 +958,26 @@
     /* =====================================================================
        本機儲存與戰績代碼（PI6789:...）
        ===================================================================== */
-    const STORAGE_KEY = 'candy-math-6a-part2-v4';
-    const CLASS_KEY = 'candy-math-6a-part2-class-v4';
+    const STORAGE_KEY = 'candy-math-6a-part2-v5';
+    const CLASS_KEY = 'candy-math-6a-part2-class-v5';
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('candy-math-6a-part2-v4');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            student: { classCode: '601', seat: '', name: '', ...(parsed.student || {}) },
+            unitId: parsed.unitId || 7,
+            level: parsed.level || 'basic',
+            stars: parsed.stars || 0,
+            completed: parsed.completed || {},
+            logs: parsed.logs || [],
+            lastQid: parsed.lastQid || null,
+          };
+        }
       } catch (e) {}
-      return { student: { classCode: '601', seat: '', name: '' }, unitId: 7, level: 'basic', stars: 0, completed: {}, logs: [] };
+      return { student: { classCode: '601', seat: '', name: '' }, unitId: 7, level: 'basic', stars: 0, completed: {}, logs: [], lastQid: null };
     }
     function saveState(st) {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
@@ -1316,14 +1396,16 @@
 
       if (id === 'wb6') {
         const cx = 200, cy = 168, R = 105;
+        const rw = 84, rh = 63; // 比例 10 : 8 : 6，讓長方形頂點精準落在半圓圓周上
         return (
           <svg viewBox={`0 0 ${W} ${H}`}>
             <path d={`M${cx-R} ${cy} A${R} ${R} 0 0 1 ${cx+R} ${cy} Z`} fill={SAND} stroke={INK} strokeWidth="3" />
-            <rect x={cx - 75} y={cy - 56} width={150} height={56} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2.5" />
-            <line x1={cx} y1={cy} x2={cx + 75} y2={cy - 56} stroke={SKY} strokeWidth="2.5" strokeDasharray="5 4" />
-            <SvgLabel x={cx} y={cy - 64} size={13}>16</SvgLabel>
-            <SvgLabel x={cx - 86} y={cy - 24} size={13}>6</SvgLabel>
-            <SvgLabel x={cx + 42} y={cy - 20} color={SKY} size={13}>半徑 10</SvgLabel>
+            <rect x={cx - rw} y={cy - rh} width={rw * 2} height={rh} fill={anim ? '#FFE4E6' : '#FFFFFF'} stroke={anim ? RED : INK} strokeWidth="2.5" />
+            <line x1={cx} y1={cy} x2={cx + rw} y2={cy - rh} stroke={SKY} strokeWidth="2.5" strokeDasharray="5 4" />
+            <circle cx={cx} cy={cy} r="3.5" fill={INK} />
+            <SvgLabel x={cx} y={cy - rh - 8} size={13}>16</SvgLabel>
+            <SvgLabel x={cx - rw - 11} y={cy - rh / 2 + 4} size={13}>6</SvgLabel>
+            <SvgLabel x={cx + rw / 2 + 6} y={cy - rh / 2 + 12} color={SKY} size={13}>半徑 10</SvgLabel>
             <SvgLabel x={200} y={242} color={anim ? RED : SKY} size={14}>
               {anim ? '✨ 半徑 10 的大半圓 − 16×6 紅色長方形！' : '虛線 10 公分就是半圓的半徑'}
             </SvgLabel>
@@ -1495,7 +1577,8 @@
       const [cat, setCat] = useState('area');
       const filtered = useMemo(() => LAB_MODELS.filter(x => x.cat === cat), [cat]);
       const [selectedId, setSelectedId] = useState('wb2');
-      const [anim, setAnim] = useState(true);
+      // 預設為 false：先讓學生看靜態原圖，自己點擊圖形或按鈕才播放動畫拆解
+      const [anim, setAnim] = useState(false);
 
       const handleCatChange = newCat => {
         setCat(newCat);
@@ -1503,7 +1586,6 @@
         if (first) {
           setSelectedId(first.id);
           setAnim(false);
-          setTimeout(() => setAnim(true), 120);
         }
       };
 
@@ -1512,14 +1594,13 @@
       const handleSelect = id => {
         setSelectedId(id);
         setAnim(false);
-        setTimeout(() => setAnim(true), 120);
       };
 
       return (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
             <h2 style={{ color: '#0369A1' }}>🔬 通用複合圖形與比例尺互動拆解實驗室</h2>
-            <p className="small muted">學會「剪貼搬家、大減小、動物繞圈轉彎、比例尺換算」通用解題法，遇到任何變化題都能自己拆解！</p>
+            <p className="small muted">先仔細觀察左邊的原圖，想一想怎麼算，再<strong>直接點擊圖形</strong>開始動畫拆解！</p>
           </div>
 
           <div className="lab-cat-tabs">
@@ -1549,29 +1630,44 @@
           </div>
 
           <div className="lab-stage">
-            <div className="figure-box">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 6px' }}>
+            <div
+              className="figure-box clickable"
+              role="button"
+              tabIndex={0}
+              aria-label={anim ? '點擊還原原本圖形' : '點擊圖形開始動畫拆解'}
+              onClick={() => setAnim(a => !a)}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAnim(a => !a); } }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px', gap: 8, flexWrap: 'wrap' }}>
                 <span className="unit-pill" style={{ background: 'var(--sky)' }}>{item.tag}</span>
-                <button type="button" className="btn sky sm" onClick={() => setAnim(a => !a)}>
-                  {anim ? '↺ 還原原本圖形' : '✨ 播放拆解動畫'}
-                </button>
+                <span className="small" style={{ fontWeight: 800, color: anim ? 'var(--mint-deep)' : '#0369A1' }}>
+                  {anim ? '↺ 點擊圖形還原原圖' : '👆 點擊圖形開始動畫拆解'}
+                </span>
               </div>
               <LabDiagram id={item.id} anim={anim} />
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <h3 style={{ color: '#9A3412' }}>{item.title}</h3>
-              <div className="step-list">
-                {item.steps.map((txt, idx) => (
-                  <div key={idx} className={'step-item' + (idx === 1 ? ' active' : '')}>
-                    <strong>第 {idx + 1} 步：</strong>{txt}
+              {!anim ? (
+                <div className="formula-tip">
+                  👀 <strong>觀察時間：</strong>先看左邊的原圖，猜猜看這題要用「拼圖合體」、「剪貼搬家」還是「大減小」？想好後<strong>點擊左邊的圖形</strong>驗證看看！
+                </div>
+              ) : (
+                <>
+                  <div className="step-list">
+                    {item.steps.map((txt, idx) => (
+                      <div key={idx} className={'step-item' + (idx === 1 ? ' active' : '')}>
+                        <strong>第 {idx + 1} 步：</strong>{txt}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div className="formula-card">
-                <div className="small" style={{ fontWeight: 800, color: '#0369A1' }}>✅ 通用算式與結論：</div>
-                <div className="num" style={{ fontSize: '1.15rem', fontWeight: 900, marginTop: 4 }}>{item.formula}</div>
-              </div>
+                  <div className="formula-card">
+                    <div className="small" style={{ fontWeight: 800, color: '#0369A1' }}>✅ 通用算式與結論：</div>
+                    <div className="num" style={{ fontSize: '1.15rem', fontWeight: 900, marginTop: 4 }}>{item.formula}</div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -1678,9 +1774,23 @@
       );
       const activeQ = useMemo(() => QUESTIONS.find(q => q.id === activeQid) || null, [activeQid]);
 
+      // 自動尋找斷點關卡（優先找上次停留但未完成的題目，否則找目前難度下一個可挑戰關卡）
+      const resumeQuestion = useMemo(() => {
+        if (st.lastQid && !st.completed[st.lastQid]) {
+          const lastQ = QUESTIONS.find(q => q.id === st.lastQid);
+          if (lastQ) return lastQ;
+        }
+        return stageQuestions.find((q, idx) => {
+          const isDone = Boolean(st.completed[q.id]);
+          const prevDone = idx === 0 || Boolean(st.completed[stageQuestions[idx - 1].id]);
+          return !isDone && prevDone;
+        }) || null;
+      }, [st.lastQid, st.completed, stageQuestions]);
+
       const startQuestion = q => {
         setActiveQid(q.id); setPhase('s1'); setWrongOpt(null); setHintText(''); setHlTarget('none');
         setBattleLens('normal'); setS1Err(0); setS2Err(0); setAnsVal(''); setTab('battle');
+        setSt(prev => ({ ...prev, unitId: q.unit, level: q.level, lastQid: q.id }));
         window.scrollTo(0, 0);
       };
 
@@ -1692,7 +1802,7 @@
           setWrongOpt(opt.id); setHintText(opt.hint); setHlTarget(opt.hl || 'none');
           if (activeQ.shape.isComposite) setBattleLens(activeQ.unit === 6 ? 'perim' : 'area');
           setS1Err(n => n + 1);
-          setSt(prev => ({ ...prev, logs: [...prev.logs, { qid: activeQ.id, unit: activeQ.unit, kind: 'concept', stem: activeQ.stem }] }));
+          setSt(prev => ({ ...prev, logs: [...prev.logs, { ts: Date.now(), qid: activeQ.id, unit: activeQ.unit, kind: 'concept', stem: activeQ.stem }] }));
         }
       };
 
@@ -1703,18 +1813,28 @@
         if (!Number.isNaN(num) && Math.abs(num - activeQ.answer) <= 0.0005) {
           const gained = s1Err === 0 && s2Err === 0 ? 10 : 5;
           setPhase('done'); setHintText('');
+          const nextInStage = stageQuestions.find(q => q.order === activeQ.order + 1);
           setSt(prev => {
             const already = prev.completed[activeQ.id];
             return {
               ...prev,
               stars: already ? prev.stars : prev.stars + gained,
-              completed: { ...prev.completed, [activeQ.id]: { stars: already ? already.stars : gained, s1Err, s2Err } },
+              lastQid: nextInStage ? nextInStage.id : null,
+              completed: {
+                ...prev.completed,
+                [activeQ.id]: {
+                  stars: already ? already.stars : gained,
+                  s1Err,
+                  s2Err,
+                  doneAt: already?.doneAt || Date.now(),
+                },
+              },
             };
           });
         } else {
           setS2Err(n => n + 1);
           setHintText('算式選對囉！但數字算出來有一點小誤差，看看提示再算一次：' + activeQ.stepHint);
-          setSt(prev => ({ ...prev, logs: [...prev.logs, { qid: activeQ.id, unit: activeQ.unit, kind: 'calc', stem: activeQ.stem }] }));
+          setSt(prev => ({ ...prev, logs: [...prev.logs, { ts: Date.now(), qid: activeQ.id, unit: activeQ.unit, kind: 'calc', stem: activeQ.stem }] }));
         }
       };
 
@@ -1736,7 +1856,31 @@
         setImportNotice(`✅ 成功匯入 ${parsed.length} 筆學生紀錄！`);
       };
 
+      const handleExportCsv = () => {
+        const headers = ['班級', '座號', '姓名', '總星星數', '單元六過關數', '單元七過關數', '單元八過關數', '單元九過關數', '總過關數', '觀念錯誤次數', '計算錯誤次數'];
+        const rows = importedList.map(stu => {
+          const u6 = stu.u?.[0] || 0, u7 = stu.u?.[1] || 0, u8 = stu.u?.[2] || 0, u9 = stu.u?.[3] || 0;
+          return [stu.c, stu.s, stu.n, stu.st || 0, u6, u7, u8, u9, u6 + u7 + u8 + u9, stu.e?.[0] || 0, stu.e?.[1] || 0].join(',');
+        });
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `六上數學6-9單元學習成效統計_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
       const totalDone = Object.keys(st.completed).length;
+
+      // 整理學生個人學習歷程時間軸
+      const historyTimeline = useMemo(() => {
+        return Object.entries(st.completed)
+          .map(([qid, info]) => ({ q: QUESTIONS.find(x => x.id === qid), info }))
+          .filter(item => item.q)
+          .sort((a, b) => (b.info.doneAt || 0) - (a.info.doneAt || 0));
+      }, [st.completed]);
 
       return (
         <div className="wrap">
@@ -1748,7 +1892,7 @@
                   六上數學糖果島大冒險
                   <span className="unit-pill">康軒版 6~9 單元期末篇</span>
                 </div>
-                <div className="small muted">先選算式再計算・圖形與比例尺拆解實驗室・魔法計算紙</div>
+                <div className="small muted">自動記錄斷點進度・點圖形看動畫拆解・學習歷程與教師後台</div>
               </div>
             </button>
             <span className="spacer" />
@@ -1766,7 +1910,7 @@
               📖 6~9 單元重點秘笈
             </button>
             <button type="button" className={'nav-btn' + (tab === 'report' ? ' active' : '')} onClick={() => setTab('report')}>
-              📝 複習記錄與繳交 ({totalDone}/32)
+              📊 學習歷程與教師後台 ({totalDone}/32)
             </button>
             <span className="spacer" />
             <a className="nav-btn link-part1" href="./index.html">🏝️ 回到期中篇 (1~5 單元)</a>
@@ -1774,9 +1918,25 @@
 
           {tab === 'map' && (
             <>
+              {totalDone > 0 && resumeQuestion && (
+                <section className="resume-banner">
+                  <div>
+                    <strong style={{ color: '#0369A1', fontSize: '1.05rem' }}>
+                      🧭 歡迎回來{st.student.name ? `，${st.student.name}` : ''}！系統已自動保存你的學習進度（已完成 {totalDone}/32 關）
+                    </strong>
+                    <p className="small muted">
+                      上次進度：單元 {resumeQuestion.unit}（{resumeQuestion.level === 'basic' ? '基礎核心' : '菁英進階'}）第 {resumeQuestion.order} 關
+                    </p>
+                  </div>
+                  <button type="button" className="btn sky" onClick={() => startQuestion(resumeQuestion)}>
+                    ▶️ 從斷點繼續挑戰
+                  </button>
+                </section>
+              )}
+
               <section className="diff-bar">
                 <div>
-                  <strong style={{ fontSize: '1.05rem' }}>⚔️ 挑戰難度切換</strong>
+                  <strong style={{ fontSize: '1.08rem' }}>⚔️ 挑戰難度切換</strong>
                   <p className="small muted">可自由切換「🌱 基礎核心闖關（附公式提示）」或挑戰「🔥 菁英進階挑戰（複合圖形與應用）」！</p>
                 </div>
                 <div className="diff-toggle">
@@ -1989,51 +2149,99 @@
 
           {tab === 'report' && (
             <>
-              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h2>📝 我的冒險者資料與戰績代碼</h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <h2>📊 我的學習成果與歷程紀錄</h2>
+                  <span className="star-chip">總完成度：{totalDone} / 32 關（{Math.round(totalDone / 32 * 100)}%）</span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
                   <label className="small" style={{ fontWeight: 700 }}>
                     班級代碼
-                    <input style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 10, border: '2px solid var(--line)' }}
+                    <input style={{ display: 'block', width: '100%', marginTop: 4, padding: '9px 12px', borderRadius: 10, border: '2px solid var(--line)' }}
                       value={st.student.classCode} onChange={e => setSt(s => ({ ...s, student: { ...s.student, classCode: e.target.value } }))} />
                   </label>
                   <label className="small" style={{ fontWeight: 700 }}>
                     座號
-                    <input style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 10, border: '2px solid var(--line)' }}
+                    <input style={{ display: 'block', width: '100%', marginTop: 4, padding: '9px 12px', borderRadius: 10, border: '2px solid var(--line)' }}
                       inputMode="numeric" placeholder="例如：12" value={st.student.seat} onChange={e => setSt(s => ({ ...s, student: { ...s.student, seat: e.target.value } }))} />
                   </label>
                   <label className="small" style={{ fontWeight: 700 }}>
                     姓名
-                    <input style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 10, border: '2px solid var(--line)' }}
+                    <input style={{ display: 'block', width: '100%', marginTop: 4, padding: '9px 12px', borderRadius: 10, border: '2px solid var(--line)' }}
                       placeholder="輸入你的名字" value={st.student.name} onChange={e => setSt(s => ({ ...s, student: { ...s.student, name: e.target.value } }))} />
                   </label>
                 </div>
 
-                <div style={{ background: '#FFFBEB', border: '2px solid var(--amber)', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <strong>📤 繳交期末篇戰績給老師（含單元 6、7、8、9 完成度）</strong>
+                {/* 四大單元學習成果進度卡 */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+                  {UNITS.map(u => {
+                    const uDone = QUESTIONS.filter(q => q.unit === u.id && st.completed[q.id]).length;
+                    return (
+                      <div key={u.id} style={{ padding: 12, borderRadius: 14, border: '2px solid var(--line)', background: '#FFFDF9' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+                          <span>單元 {u.id}：{u.title}</span>
+                          <span className="num" style={{ color: 'var(--mint-deep)' }}>{uDone}/8</span>
+                        </div>
+                        <div className="bar" style={{ marginTop: 8 }}>
+                          <i style={{ width: (uDone / 8 * 100) + '%', background: uDone === 8 ? 'var(--mint)' : 'var(--amber)' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div style={{ background: '#FFFBEB', border: '2px solid var(--amber)', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <strong>📤 繳交學習成果代碼給老師（含單元 6、7、8、9 完成度與錯題分析）</strong>
                   <div className="code-box">
                     <input readOnly value={recordCode} onFocus={e => e.target.select()} />
-                    <button type="button" className="btn" onClick={handleCopyCode}>📋 一鍵複製戰績代碼</button>
+                    <button type="button" className="btn" onClick={handleCopyCode}>📋 一鍵複製成果代碼</button>
                   </div>
-                  {copied && <span style={{ color: 'var(--mint-deep)', fontWeight: 800 }}>✅ 已複製戰績代碼！可以貼到 Google 表單或 Classroom 交作業囉。</span>}
+                  {copied && <span style={{ color: 'var(--mint-deep)', fontWeight: 800 }}>✅ 已複製學習成果代碼！可以貼到 Google 表單或 Classroom 交作業囉。</span>}
                 </div>
               </div>
 
+              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <h3>🕒 我的通關歷程時間軸（已通過 {historyTimeline.length} 關，可點選複習）</h3>
+                {!historyTimeline.length && <p className="muted">尚未有通關紀錄，快去冒險地圖挑戰第一關吧！</p>}
+                {historyTimeline.map(({ q, info }) => (
+                  <div className="timeline-item" key={q.id}>
+                    <div>
+                      <span className="unit-pill" style={{ background: q.level === 'basic' ? 'var(--amber)' : 'var(--pink)', marginRight: 8 }}>
+                        單元 {q.unit}・{q.level === 'basic' ? '基礎' : '進階'}・第 {q.order} 關
+                      </span>
+                      <strong>{q.stem.slice(0, 26)}…</strong>
+                      <div className="small muted" style={{ marginTop: 4 }}>
+                        {info.doneAt ? new Date(info.doneAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '已完成'}
+                        {' ｜ '}
+                        {info.s1Err === 0 && info.s2Err === 0 ? '⭐ 一次完美通關（+10星）' : `💡 經提示後過關（觀念誤 ${info.s1Err} 次、計算誤 ${info.s2Err} 次）`}
+                      </div>
+                    </div>
+                    <button type="button" className="btn ghost sm" onClick={() => startQuestion(q)}>再次練習</button>
+                  </div>
+                ))}
+              </div>
+
               <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <h3>🔍 個人錯題診斷紀錄（共 {st.logs.length} 筆）</h3>
+                <h3>🔍 個人錯題診斷筆記（共 {st.logs.length} 筆）</h3>
                 {!st.logs.length && <p className="muted">太棒了！目前沒有任何錯誤紀錄，繼續保持！</p>}
                 {st.logs.slice(-8).reverse().map((lg, i) => (
-                  <div key={i} style={{ padding: '8px 12px', borderRadius: 12, background: lg.kind === 'concept' ? 'var(--bad-soft)' : 'var(--amber-soft)', fontSize: '0.92rem' }}>
+                  <div key={i} style={{ padding: '10px 14px', borderRadius: 12, background: lg.kind === 'concept' ? 'var(--bad-soft)' : 'var(--amber-soft)', fontSize: '0.96rem' }}>
                     <strong>[單元 {lg.unit}・{lg.kind === 'concept' ? '算式觀念選錯' : '數值計算誤差'}]</strong> {lg.stem}
                   </div>
                 ))}
               </div>
 
               <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <h3>👩‍🏫 教師專用：全班戰績代碼批次匯入</h3>
-                <p className="small muted">從 Google 表單試算表整欄複製學生的 <code>PI6789:...</code> 回應貼在下方，即可檢視全班在單元 6、7、8、9 的通關數。</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <h3>👩‍🏫 教師後台：全班學習成果彙整與戰情分析</h3>
+                  {importedList.length > 0 && (
+                    <button type="button" className="btn sky sm" onClick={handleExportCsv}>📥 匯出全班 CSV 成績單</button>
+                  )}
+                </div>
+                <p className="small muted">從 Google 表單試算表整欄複製學生的 <code>PI6789:...</code> 回應貼在下方，即可檢視全班在單元 6、7、8、9 的通關進度與觀念／計算錯誤統計。</p>
                 <textarea rows="3" style={{ width: '100%', padding: 10, borderRadius: 12, border: '2px solid var(--line)' }}
-                  value={importRaw} onChange={e => setImportRaw(e.target.value)} placeholder="在此貼上單筆或多筆 PI6789:... 戰績代碼" />
+                  value={importRaw} onChange={e => setImportRaw(e.target.value)} placeholder="在此貼上單筆或多筆 PI6789:... 學習成果代碼" />
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button type="button" className="btn mint" onClick={handleImport} disabled={!importRaw.trim()}>匯入並更新全班列表</button>
                   {importedList.length > 0 && (
@@ -2049,7 +2257,7 @@
                         <div className="srow" key={idx}>
                           <strong>{stu.c}-{stu.s}號 {stu.n}</strong>
                           <div className="bar"><i style={{ width: (total / 32 * 100) + '%', background: 'var(--mint)' }} /></div>
-                          <span className="small muted num">六:{stu.u?.[0] || 0} 七:{stu.u?.[1] || 0} 八:{stu.u?.[2] || 0} 九:{stu.u?.[3] || 0}</span>
+                          <span className="small muted num">六:{stu.u?.[0] || 0} 七:{stu.u?.[1] || 0} 八:{stu.u?.[2] || 0} 九:{stu.u?.[3] || 0}（觀念誤{stu.e?.[0] || 0}）</span>
                         </div>
                       );
                     })}
