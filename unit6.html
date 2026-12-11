@@ -1,0 +1,1437 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>圓周率大冒險｜康軒六上數學</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* Layout concept: bright sky-paper adventure board. Top bar + one central stage; map is four stacked territory bands, stage is a two-column battle (figure | answer + scratchpad). Single committed light look. */
+:root{
+  --bg:#E6F0F8; --surface:#FFFFFF; --ink:#14304A; --ink-soft:#4C6781; --line:#C7D8E7;
+  --ocean:#1B6CA8; --ocean-deep:#0F4C7D; --sun:#FFB400; --sun-soft:#FFF1CC; --sun-ink:#5A3D00;
+  --good:#1E9E5A; --good-soft:#DDF4E7; --bad:#E04B5A; --bad-soft:#FDE4E7;
+  --d1:#2F8F6B; --d2:#8C6B45; --d3:#D2762A; --d4:#6B4FBB;
+  --font-display:"Fredoka","Noto Sans TC",system-ui,sans-serif;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:auto}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px;margin:0}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:inherit;color:var(--ink)}
+:focus-visible{outline:3px solid var(--ocean);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.25}
+h1{font-size:clamp(1.9rem,5vw,2.8rem);font-weight:700}
+h2{font-size:1.4rem;font-weight:600}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0}
+.num{font-family:var(--font-display);font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-soft)}
+.small{font-size:.85rem}
+
+/* top bar */
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:8px 12px}
+.brand{font-family:var(--font-display);font-weight:700;font-size:1.15rem;display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px}
+.brand svg{width:26px;height:26px}
+.route{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;background:var(--bg);color:var(--ink-soft);padding:2px 8px;border-radius:99px}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 12px;font-weight:700;background:var(--sun-soft);color:var(--sun-ink)}
+.chip svg{width:18px;height:18px}
+.chip.fire{background:#FFE3D2;color:#8A3200}
+.chip.fire.hot{animation:flick .9s ease-in-out infinite alternate}
+.chip.mode{background:var(--bg);color:var(--ink-soft);font-weight:500;font-size:.8rem}
+@keyframes flick{to{transform:scale(1.08)}}
+
+/* buttons */
+.btn{border:0;border-radius:14px;padding:10px 18px;font-weight:700;background:var(--ocean);color:#fff;box-shadow:0 4px 0 var(--ocean-deep);transition:transform .08s,box-shadow .08s}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ocean-deep)}
+.btn.sun{background:var(--sun);color:var(--sun-ink);box-shadow:0 4px 0 #C98B00}
+.btn.sun:active{box-shadow:0 1px 0 #C98B00}
+.btn.good{background:var(--good);color:#fff;box-shadow:0 4px 0 #136B3C}
+.btn.good:active{box-shadow:0 1px 0 #136B3C}
+.btn.ghost{background:var(--surface);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.ghost:active{transform:none}
+.btn.sm{padding:5px 12px;font-size:.9rem;border-radius:10px;box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:18px}
+
+/* home */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:stretch}
+.hero-art{background:linear-gradient(160deg,#BFE0F5,#E9F6FF);border-radius:18px;border:2px solid var(--line);padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.hero-art svg{width:100%;height:auto;max-height:230px}
+.unit-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.85);border:2px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:700;font-size:.82rem;color:var(--ocean-deep);width:fit-content}
+.form{display:flex;flex-direction:column;gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.9rem}
+.field input,.field select,.field textarea{border:2px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;min-width:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.avatars{display:flex;gap:8px;flex-wrap:wrap}
+.avatar{width:48px;height:48px;border-radius:14px;border:3px solid var(--line);background:#fff;font-size:1.6rem;line-height:1;display:grid;place-items:center;padding:0}
+.avatar[aria-pressed=true]{border-color:var(--sun);background:var(--sun-soft)}
+.err{color:var(--bad);font-weight:700;font-size:.9rem}
+
+/* map */
+.domain{border-radius:20px;border:2px solid var(--line);background:var(--surface);overflow:hidden}
+.domain-head{display:flex;gap:12px;align-items:center;padding:12px 16px;color:#fff;flex-wrap:wrap}
+.domain-head .tag{font-family:var(--font-display);font-weight:700;background:rgba(255,255,255,.22);border-radius:99px;padding:1px 12px}
+.domain-head p{opacity:.92;font-size:.9rem}
+.nodes{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:16px;position:relative}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px;min-width:0}
+.node .disc{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:1.7rem;border:4px solid var(--line);background:#fff;position:relative;transition:transform .15s}
+.node:not(:disabled):hover .disc{transform:scale(1.07)}
+.node.open .disc{border-color:var(--c);box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 22%,transparent)}
+.node.done .disc{background:var(--good-soft);border-color:var(--good)}
+.node.locked .disc{background:#EEF3F8;color:#9DB0C2}
+.node .lbl{font-size:.78rem;font-weight:700;text-align:center;line-height:1.3}
+.node.locked{cursor:not-allowed}
+.node .disc svg{width:26px;height:26px}
+.node.bonus.open .disc{background:var(--sun-soft);border-color:var(--sun);animation:glow 1.3s ease-in-out infinite alternate}
+.node.bonus.hidden .disc{border-style:dashed;background:transparent;color:#9DB0C2;font-family:var(--font-display);font-weight:700}
+@keyframes glow{from{box-shadow:0 0 0 4px rgba(255,180,0,.2)}to{box-shadow:0 0 0 12px rgba(255,180,0,.45)}}
+.badge-check{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center}
+.badge-check svg{width:14px;height:14px}
+.path-line{position:absolute;left:10%;right:10%;top:50px;border-top:4px dotted var(--line);z-index:0}
+.nodes>*{z-index:1}
+
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.stem{font-size:1.15rem;font-weight:500}
+.figure{background:linear-gradient(#F6FBFF,#EAF4FC);border:2px solid var(--line);border-radius:16px;padding:8px}
+.figure svg{width:100%;height:auto;display:block}
+.monster{display:flex;align-items:center;gap:12px}
+.monster .face{font-size:2.6rem;line-height:1;transition:transform .3s}
+.monster .face.hit{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-8px) rotate(-8deg)}40%{transform:translateX(8px) rotate(8deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.hp{flex:1;display:flex;gap:6px}
+.hp i{flex:1;height:14px;border-radius:7px;background:var(--bad);transition:background .4s,transform .4s}
+.hp i.gone{background:var(--line);transform:scaleX(.85)}
+.stagepill{font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--bg);color:var(--ink-soft)}
+.stagepill.on{background:var(--ocean);color:#fff}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{text-align:left;background:#fff;border:3px solid var(--line);border-radius:14px;padding:12px 14px;font-family:var(--font-display);font-size:1.15rem;font-weight:600;display:flex;gap:10px;align-items:center;min-height:52px;overflow-wrap:anywhere}
+.opt:hover:not(:disabled){border-color:var(--ocean)}
+.opt .key{width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:.9rem;flex:none}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.spirit{display:flex;gap:10px;align-items:flex-start;animation:pop .3s ease-out}
+.spirit svg{width:54px;height:54px;flex:none}
+.bubble{background:var(--sun-soft);border:2px solid var(--sun);border-radius:6px 16px 16px 16px;padding:10px 14px;color:var(--sun-ink);font-weight:500}
+.bubble b{display:block;font-size:.8rem;letter-spacing:.06em;margin-bottom:2px}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.calc-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.calc-row input{flex:1;min-width:120px;border:3px solid var(--line);border-radius:14px;padding:10px 14px;font-family:var(--font-display);font-size:1.4rem;font-weight:600}
+.calc-row input.bad{border-color:var(--bad)}
+.picked{background:var(--good-soft);border:2px solid var(--good);border-radius:12px;padding:8px 12px;font-family:var(--font-display);font-weight:600;overflow-wrap:anywhere}
+.win{background:var(--good-soft);border:2px solid var(--good);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.win h3{color:#0F6B3B}
+.bonus-banner{background:var(--sun-soft);border:2px dashed var(--sun);border-radius:12px;padding:8px 12px;color:var(--sun-ink);font-weight:700;font-size:.92rem}
+
+/* scratchpad */
+.pad{border:2px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.pad-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:var(--bg)}
+.tool{display:inline-flex;align-items:center;gap:5px;border:2px solid transparent;background:#fff;border-radius:10px;padding:4px 10px;font-weight:700;font-size:.85rem}
+.tool svg{width:16px;height:16px}
+.tool[aria-pressed=true]{border-color:var(--ocean);color:var(--ocean-deep)}
+.swatch{width:12px;height:12px;border-radius:50%;display:inline-block}
+.pad canvas{display:block;width:100%;aspect-ratio:9/4;touch-action:none;cursor:crosshair;
+  background-color:#FFFEF8;background-image:linear-gradient(#E8EEF5 1px,transparent 1px),linear-gradient(90deg,#E8EEF5 1px,transparent 1px);background-size:24px 24px}
+
+/* summary & export */
+.sum-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.title-big{font-size:clamp(1.8rem,5vw,2.6rem);font-family:var(--font-display);font-weight:700;color:var(--ocean-deep)}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--bg);border-radius:12px;padding:8px 14px}
+.stat b{display:block;font-size:1.5rem;font-family:var(--font-display)}
+.note{border-left:5px solid var(--sun);background:var(--sun-soft);padding:10px 14px;border-radius:4px 12px 12px 4px}
+.note+.note{margin-top:8px}
+.code-box{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.code-box input{flex:1;min-width:200px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 12px;color:var(--ink)}
+.toast-good{color:var(--good);font-weight:700;font-size:.9rem}
+
+/* teacher */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+.tile b{display:block;font-family:var(--font-display);font-size:1.7rem}
+.bar{height:14px;border-radius:7px;background:var(--bg);overflow:hidden;display:flex}
+.bar>i{display:block;height:100%}
+.srow{display:grid;grid-template-columns:125px minmax(0,1fr) 120px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.srow:last-child{border:0}
+.tag-real{font-size:.7rem;background:var(--good-soft);color:#0F6B3B;padding:1px 6px;border-radius:6px;margin-left:4px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{border:2px solid var(--line);background:#fff;border-radius:99px;padding:2px 12px;font-weight:700;font-size:.85rem}
+.pill[aria-pressed=true]{background:var(--ocean);color:#fff;border-color:var(--ocean)}
+.names{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.name{background:var(--bad-soft);color:#8A1F2B;border-radius:8px;padding:1px 10px;font-weight:700;font-size:.9rem}
+
+@media (max-width:820px){
+  .hero,.stage,.sum-grid{grid-template-columns:minmax(0,1fr)}
+  .nodes{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:12px 6px}
+  .node .disc{width:52px;height:52px;font-size:1.3rem}
+  .path-line{top:38px}
+  .srow{grid-template-columns:95px minmax(0,1fr)}
+  .srow>:last-child{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pulse{animation:pulseK 1s ease-in-out infinite}
+@keyframes pulseK{50%{opacity:.35}}
+.slide{transition:transform .9s cubic-bezier(.6,.05,.3,1),opacity .6s}
+</style>
+
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+/* =====================================================================
+   圓周率大冒險 — 康軒六上第六單元〈圓周長與扇形周長〉（升級版）
+   新增功能：
+   1. 隱藏寶箱解鎖後，破關畫面直接顯示「✨ 隱藏寶箱已解鎖！立即挑戰」按鈕
+   2. 免後端戰績代碼匯出（學生端）與批次匯入（教師端），支援多筆整欄貼上
+   3. 預留單元擴充架構（UNIT_ID = 'u6'），未來可直接在同網頁新增第七單元
+   ===================================================================== */
+const { useState, useEffect, useRef, useMemo, useSyncExternalStore } = React;
+
+const CURRENT_UNIT = {
+  id: 'u6',
+  grade: '康軒六上',
+  title: '第六單元〈圓周長與扇形周長〉',
+  piNote: '圓周率一律以 3.14 計算',
+};
+
+/* ---------- 迷思概念字典 ---------- */
+const MISCONCEPTIONS = {
+  circ_d_as_r:      { label: '已知直徑卻多乘 2（把直徑當半徑）', tip: '圓周長 = 直徑 × 3.14。題目給「直徑」就直接乘 3.14；給「半徑」才要先乘 2。' },
+  circ_r_forgot2:   { label: '已知半徑忘記乘 2', tip: '半徑 × 2 = 直徑，圓周長 = 直徑 × 3.14，所以半徑要先乘 2。' },
+  circ_d_halved:    { label: '已知直徑卻先除以 2', tip: '直徑已經是「穿過圓心」的整條線，不用再除以 2。' },
+  circ_area_confuse:{ label: '把圓周長和圓面積搞混', tip: '圓周長是「繞一圈的長度」，不會有兩個長度相乘。' },
+  diff_wrong_op:    { label: '比較「相差多少」卻用加法', tip: '求相差要用減法；兩個圓周長相差 = 半徑差 × 2 × 3.14（分配律）。' },
+  rev_forgot_half:  { label: '圓周長反推半徑忘記除以 2', tip: '圓周長 ÷ 3.14 = 直徑；半徑 = 直徑 ÷ 2。' },
+  rev_d_halved:     { label: '反推直徑時多除以 2', tip: '問直徑時，圓周長 ÷ 3.14 就是答案，不用再除以 2。' },
+  rev_no_pi:        { label: '反推時沒有用到圓周率', tip: '圓周長 = 直徑 × 3.14，反推要「除以 3.14」。' },
+  rev_wrong_op:     { label: '反推時運算方向錯誤（用乘法）', tip: '乘法的反向是除法：圓周長 ÷ 3.14 = 直徑。' },
+  rev_forgot_laps:  { label: '繞多圈時忘記除以圈數', tip: '繩子總長是繞好幾圈的，要先除以圈數，才是「一圈」的圓周長。' },
+  sector_arc_only:  { label: '扇形周長忘記加兩條半徑', tip: '扇形周長 = 弧長 + 2 條半徑，不要只算弧線。' },
+  sector_one_radius:{ label: '扇形周長只加一條半徑', tip: '扇形有「兩條」半徑邊，兩條都要加。' },
+  composite_missing:{ label: '複合圖形漏算直線或弧線', tip: '把圖形外圍的每一段（弧線和直線）逐段列出來，再相加。' },
+  ratio_inverse:    { label: '圈數與直徑的比例關係顛倒', tip: '同樣距離，輪子越大轉越少圈：圈數與直徑成反比。' },
+  calc:             { label: '計算粗心（小數乘除）', tip: '觀念正確，數值算錯。多用計算紙分步驟，並檢查小數點位置。' },
+};
+
+/* ---------- 四大領域 ---------- */
+const DOMAINS = [
+  { id: 1, name: '迷霧森林', sub: '活動一｜圓周長基礎', color: 'var(--d1)', monster: '👻' },
+  { id: 2, name: '機關石門', sub: '活動二｜逆向反推直徑與半徑', color: 'var(--d2)', monster: '🗿' },
+  { id: 3, name: '扇形遺跡', sub: '活動三｜扇形周長', color: 'var(--d3)', monster: '🦂' },
+  { id: 4, name: '魔王神殿', sub: '綜合應用｜複合圖形與生活挑戰', color: 'var(--d4)', monster: '🐉' },
+];
+
+/* ---------- 20 題完整題庫（每領域 4 主線 + 1 隱藏寶箱） ---------- */
+const O = (id, expr, extra = {}) => ({ id, expr, ...extra });
+const QUESTIONS = [
+  /* ===== 領域一：迷霧森林 ===== */
+  { id: 'd1q1', domain: 1, order: 1, bonus: false,
+    stem: '迷霧森林裡有一個圓形魔法石盤，直徑是 10 公分。繞石盤一圈的魔法線有多長？',
+    shape: { shapeType: 'circle', dimensions: { diameter: 10 }, highlightTarget: 'none' },
+    options: [
+      O('a', '10×3.14', { correct: true }),
+      O('b', '10×2×3.14', { tag: 'circ_d_as_r', highlight: 'diameter', hint: '10 公分已經是「直徑」了！圓周長 = 直徑 × 3.14，不需要再乘 2。' }),
+      O('c', '10×10×3.14', { tag: 'circ_area_confuse', highlight: 'none', hint: '這是在求「面積」的算式喔。我們要的是繞一圈的長度（圓周長）。' }),
+    ],
+    answer: 31.4, unit: '公分',
+    steps: ['小數乘法：10 × 3.14，想想「乘 10」小數點會怎麼移？', '把 3.14 的小數點往右移 1 位。'],
+    explain: '圓周長 = 直徑 × 3.14 = 10 × 3.14 = 31.4（公分）。' },
+  { id: 'd1q2', domain: 1, order: 2, bonus: false,
+    stem: '森林裡有一棵圓形的魔法樹墩，半徑是 7 公分。樹墩邊緣一圈有多長？',
+    shape: { shapeType: 'circle', dimensions: { radius: 7 }, highlightTarget: 'none' },
+    options: [
+      O('a', '7×2×3.14', { correct: true }),
+      O('b', '7×3.14', { tag: 'circ_r_forgot2', highlight: 'radius', hint: '7 公分是「半徑」。圓周長要用「直徑」× 3.14，先把半徑變成直徑（半徑 × 2）。' }),
+      O('c', '7×7×3.14', { tag: 'circ_area_confuse', highlight: 'none', hint: '半徑 × 半徑 × 3.14 是圓面積。這題問的是繞一圈的長度。' }),
+    ],
+    answer: 43.96, unit: '公分',
+    steps: ['先算 7 × 2 = 14（這是直徑），再算 14 × 3.14。', '14 × 3.14 可以拆成 10 × 3.14 + 4 × 3.14。', '10 × 3.14 = 31.4；4 × 3.14 = 12.56；兩個加起來。'],
+    explain: '直徑 = 7 × 2 = 14，圓周長 = 14 × 3.14 = 43.96（公分）。' },
+  { id: 'd1q3', domain: 1, order: 3, bonus: false,
+    stem: '圓形餐桌的直徑是 120 公分。要沿桌邊圍上一圈裝飾帶，裝飾帶至少要幾公分？',
+    shape: { shapeType: 'circle', dimensions: { diameter: 120 }, highlightTarget: 'none' },
+    options: [
+      O('a', '120×3.14', { correct: true }),
+      O('b', '60×3.14', { tag: 'circ_d_halved', highlight: 'diameter', hint: '120 公分是整條「直徑」，不用再除以 2（除以 2 變成半徑了）。' }),
+      O('c', '120×2×3.14', { tag: 'circ_d_as_r', highlight: 'diameter', hint: '直徑直接 × 3.14 就是圓周長，不用再乘 2。' }),
+    ],
+    answer: 376.8, unit: '公分',
+    steps: ['120 × 3.14：可以先算 100 × 3.14 與 20 × 3.14。', '100 × 3.14 = 314；20 × 3.14 = 62.8。'],
+    explain: '圓周長 = 120 × 3.14 = 376.8（公分）。' },
+  { id: 'd1q4', domain: 1, order: 4, bonus: false,
+    stem: '腳踏車輪子的半徑是 35 公分。輪子轉一圈，車子大約前進多少公分？',
+    shape: { shapeType: 'circle', dimensions: { radius: 35 }, highlightTarget: 'none' },
+    options: [
+      O('a', '35×2×3.14', { correct: true }),
+      O('b', '35×3.14', { tag: 'circ_r_forgot2', highlight: 'radius', hint: '35 公分是半徑，先 × 2 變成直徑，再 × 3.14。' }),
+      O('c', '35×35×3.14', { tag: 'circ_area_confuse', highlight: 'none', hint: '車輪「轉一圈」前進的是圓周長，不是面積。' }),
+    ],
+    answer: 219.8, unit: '公分',
+    steps: ['先算直徑：35 × 2 = 70。', '再算 70 × 3.14：想想 7 × 3.14 = 21.98，再乘 10。'],
+    explain: '直徑 = 70，圓周長 = 70 × 3.14 = 219.8（公分）。' },
+  { id: 'd1q5', domain: 1, order: 5, bonus: true,
+    stem: '【隱藏寶箱】寶箱裡有兩個魔法圓環：大圓環半徑 12 公分，小圓環半徑 5 公分。大圓環的圓周長比小圓環多幾公分？（小提示：分配律）',
+    shape: { shapeType: 'circle', dimensions: { radius: 12, radius2: 5 }, highlightTarget: 'none' },
+    options: [
+      O('a', '(12−5)×2×3.14', { correct: true }),
+      O('b', '(12−5)×3.14', { tag: 'circ_r_forgot2', highlight: 'radius', hint: '半徑差 7 公分，圓周長差還要乘 2（半徑變直徑）再乘 3.14。' }),
+      O('c', '(12+5)×2×3.14', { tag: 'diff_wrong_op', highlight: 'none', hint: '問「多幾公分」是比較差距，要用減法喔。' }),
+    ],
+    answer: 43.96, unit: '公分',
+    steps: ['12×2×3.14 − 5×2×3.14 可以合併成 (12−5)×2×3.14。', '先算 7 × 2 = 14，再算 14 × 3.14。'],
+    explain: '(12−5)×2×3.14 = 7×2×3.14 = 43.96（公分）。分配律讓計算更輕鬆！' },
+
+  /* ===== 領域二：機關石門 ===== */
+  { id: 'd2q1', domain: 2, order: 1, bonus: false,
+    stem: '機關石門上有一個圓形轉盤，圓周長是 62.8 公分。轉盤的直徑是幾公分？',
+    shape: { shapeType: 'circle', dimensions: { circumference: 62.8, unknown: 'diameter' }, highlightTarget: 'none' },
+    options: [
+      O('a', '62.8÷3.14', { correct: true }),
+      O('b', '62.8÷3.14÷2', { tag: 'rev_d_halved', highlight: 'diameter', hint: '62.8 ÷ 3.14 已經是「直徑」，再除以 2 就變成半徑了。' }),
+      O('c', '62.8×3.14', { tag: 'rev_wrong_op', highlight: 'none', hint: '圓周長 = 直徑 × 3.14，要反推直徑，得用相反的「除法」。' }),
+    ],
+    answer: 20, unit: '公分',
+    steps: ['62.8 ÷ 3.14：把除數與被除數同時乘 100，變成 6280 ÷ 314。', '314 乘幾會等於 628 呢？'],
+    explain: '直徑 = 圓周長 ÷ 3.14 = 62.8 ÷ 3.14 = 20（公分）。' },
+  { id: 'd2q2', domain: 2, order: 2, bonus: false,
+    stem: '一個圓形機關的圓周長是 31.4 公分。它的半徑是幾公分？',
+    shape: { shapeType: 'circle', dimensions: { circumference: 31.4, unknown: 'radius' }, highlightTarget: 'none' },
+    options: [
+      O('a', '31.4÷3.14÷2', { correct: true }),
+      O('b', '31.4÷3.14', { tag: 'rev_forgot_half', highlight: 'diameter', hint: '31.4 ÷ 3.14 算出來的是「直徑」。半徑是直徑的一半，還要再 ÷ 2。' }),
+      O('c', '31.4÷2', { tag: 'rev_no_pi', highlight: 'none', hint: '圓周長 = 直徑 × 3.14，所以要先「除以 3.14」才會得到直徑。' }),
+    ],
+    answer: 5, unit: '公分',
+    steps: ['先算 31.4 ÷ 3.14 = ?（這是直徑）', '再把直徑除以 2，就是半徑。'],
+    explain: '直徑 = 31.4 ÷ 3.14 = 10，半徑 = 10 ÷ 2 = 5（公分）。' },
+  { id: 'd2q3', domain: 2, order: 3, bonus: false,
+    stem: '用 942 公分長的繩子，剛好繞大樹的樹幹 3 圈。這棵樹的樹幹直徑是幾公分？',
+    shape: { shapeType: 'circle', dimensions: { circumference: 942, unknown: 'diameter', laps: 3 }, highlightTarget: 'none' },
+    options: [
+      O('a', '942÷3÷3.14', { correct: true }),
+      O('b', '942÷3.14', { tag: 'rev_forgot_laps', highlight: 'none', hint: '942 公分是繞「3 圈」的總長。先除以 3，才是「一圈」的圓周長。' }),
+      O('c', '942÷3÷3.14÷2', { tag: 'rev_d_halved', highlight: 'diameter', hint: '問的是直徑，除以 3.14 之後就是了，不用再除以 2。' }),
+    ],
+    answer: 100, unit: '公分',
+    steps: ['先求一圈多長：942 ÷ 3。', '再用一圈的長度 ÷ 3.14。'],
+    explain: '一圈 = 942 ÷ 3 = 314 公分，直徑 = 314 ÷ 3.14 = 100（公分）。' },
+  { id: 'd2q4', domain: 2, order: 4, bonus: false,
+    stem: '一個圓形水池的圓周長是 100 公尺。它的直徑大約是幾公尺？（商四捨五入到個位，圓周率用 3.14）',
+    shape: { shapeType: 'circle', dimensions: { circumference: 100, unknown: 'diameter', unit: '公尺' }, highlightTarget: 'none' },
+    options: [
+      O('a', '100÷3.14', { correct: true }),
+      O('b', '100×3.14', { tag: 'rev_wrong_op', highlight: 'none', hint: '要反推直徑，用的是除法，不是乘法。' }),
+      O('c', '100÷3.14÷2', { tag: 'rev_d_halved', highlight: 'diameter', hint: '問直徑，不要再除以 2。' }),
+    ],
+    answer: 32, unit: '公尺', roundTo: 0,
+    steps: ['100 ÷ 3.14 會除不盡，先估：3.14 × 30 = 94.2。', '算到小數第一位，再四捨五入到個位。'],
+    explain: '100 ÷ 3.14 = 31.84…，四捨五入到個位約 32（公尺）。' },
+  { id: 'd2q5', domain: 2, order: 5, bonus: true,
+    stem: '【隱藏寶箱】在正方形紙張中剪出一個最大的圓，這個圓的圓周長是 62.8 公分。正方形的面積是多少平方公分？',
+    shape: { shapeType: 'circle', dimensions: { circumference: 62.8, unknown: 'diameter', inSquare: true }, highlightTarget: 'none' },
+    options: [
+      O('a', '(62.8÷3.14)×(62.8÷3.14)', { correct: true }),
+      O('b', '(62.8÷3.14÷2)×(62.8÷3.14÷2)', { tag: 'rev_forgot_half', highlight: 'diameter', hint: '最大的圓，直徑 = 正方形的邊長。你用了半徑當邊長喔。' }),
+      O('c', '62.8×62.8', { tag: 'rev_no_pi', highlight: 'none', hint: '圓周長不是正方形的邊長。先用圓周長 ÷ 3.14 求出直徑。' }),
+    ],
+    answer: 400, unit: '平方公分',
+    steps: ['最大的圓，直徑 = 正方形的邊長。先求直徑：62.8 ÷ 3.14。', '正方形面積 = 邊長 × 邊長。'],
+    explain: '直徑 = 62.8 ÷ 3.14 = 20 = 邊長，面積 = 20 × 20 = 400（平方公分）。' },
+
+  /* ===== 領域三：扇形遺跡 ===== */
+  { id: 'd3q1', domain: 3, order: 1, bonus: false,
+    stem: '遺跡入口是一個 1/2 圓（半圓形）的石板，半徑 10 公分。石板的周長是多少公分？',
+    shape: { shapeType: 'sector', dimensions: { radius: 10, angle: 180, fractionText: '1/2 圓' }, highlightTarget: 'none' },
+    options: [
+      O('a', '10×2×3.14÷2+10×2', { correct: true }),
+      O('b', '10×2×3.14÷2', { tag: 'sector_arc_only', highlight: 'sector_radii', hint: '你只算了彎彎的弧線！周長是「外圍一圈」，別忘了這兩條半徑。' }),
+      O('c', '10×2×3.14÷2+10', { tag: 'sector_one_radius', highlight: 'sector_radii', hint: '扇形有「兩條」半徑邊，兩條都要加。' }),
+    ],
+    answer: 51.4, unit: '公分',
+    steps: ['先算弧長：整個圓周長 10×2×3.14，再取 1/2。', '再加上兩條半徑：10 × 2。'],
+    explain: '弧長 = 10×2×3.14÷2 = 31.4，兩條半徑 = 20，周長 = 31.4 + 20 = 51.4（公分）。' },
+  { id: 'd3q2', domain: 3, order: 2, bonus: false,
+    stem: '一片 1/4 圓的石磚，半徑 8 公分。這片石磚的周長是多少公分？',
+    shape: { shapeType: 'sector', dimensions: { radius: 8, angle: 90, fractionText: '1/4 圓' }, highlightTarget: 'none' },
+    options: [
+      O('a', '8×2×3.14÷4+8×2', { correct: true }),
+      O('b', '8×2×3.14÷4', { tag: 'sector_arc_only', highlight: 'sector_radii', hint: '只有弧長還不夠！周長包含弧線和兩條半徑。' }),
+      O('c', '8×2×3.14÷4+8', { tag: 'sector_one_radius', highlight: 'sector_radii', hint: '兩條半徑邊都在周長上，要加 8 × 2。' }),
+    ],
+    answer: 28.56, unit: '公分',
+    steps: ['弧長：8×2×3.14 = 50.24，再 ÷ 4。', '兩條半徑：8 × 2 = 16。'],
+    explain: '弧長 = 8×2×3.14÷4 = 12.56，兩條半徑 = 16，周長 = 28.56（公分）。' },
+  { id: 'd3q3', domain: 3, order: 3, bonus: false,
+    stem: '魔法披薩（扇形）是 1/6 個圓，半徑 12 公分。披薩邊緣一圈的長度是多少公分？',
+    shape: { shapeType: 'sector', dimensions: { radius: 12, angle: 60, fractionText: '1/6 圓' }, highlightTarget: 'none' },
+    options: [
+      O('a', '12×2×3.14÷6+12×2', { correct: true }),
+      O('b', '12×2×3.14÷6', { tag: 'sector_arc_only', highlight: 'sector_radii', hint: '披薩邊緣一圈，除了彎彎的皮，還有切開的兩條直邊（半徑）。' }),
+      O('c', '12×2×3.14÷6+12', { tag: 'sector_one_radius', highlight: 'sector_radii', hint: '切開的直邊有兩條，都是半徑。' }),
+    ],
+    answer: 36.56, unit: '公分',
+    steps: ['弧長 = 12×2×3.14÷6，先算 12×2×3.14 = 75.36。', '再加上 12×2 = 24。'],
+    explain: '弧長 = 75.36 ÷ 6 = 12.56，兩條半徑 = 24，周長 = 36.56（公分）。' },
+  { id: 'd3q4', domain: 3, order: 4, bonus: false,
+    stem: '遺跡地板有一塊半徑 9 公分、圓心角 120° 的扇形。它的周長是多少公分？（120° 是 360° 的 1/3）',
+    shape: { shapeType: 'sector', dimensions: { radius: 9, angle: 120, fractionText: '120°' }, highlightTarget: 'none' },
+    options: [
+      O('a', '9×2×3.14×120÷360+9×2', { correct: true }),
+      O('b', '9×2×3.14×120÷360', { tag: 'sector_arc_only', highlight: 'sector_radii', hint: '弧長只是周長的一部分，記得加上兩條半徑。' }),
+      O('c', '9×2×3.14×120÷360+9', { tag: 'sector_one_radius', highlight: 'sector_radii', hint: '扇形的兩條半徑邊都要算進周長。' }),
+    ],
+    answer: 36.84, unit: '公分',
+    steps: ['弧長 = 整圓周長 × 120/360 = 整圓周長 × 1/3。', '整圓周長是 9×2×3.14 = 56.52。'],
+    explain: '弧長 = 56.52 ÷ 3 = 18.84，兩條半徑 = 18，周長 = 36.84（公分）。' },
+  { id: 'd3q5', domain: 3, order: 5, bonus: true,
+    stem: '【隱藏寶箱】一個扇形的半徑是 10 公分，周長是 35.7 公分。它的圓心角是幾度？',
+    shape: { shapeType: 'sector', dimensions: { radius: 10, angle: 90, fractionText: '圓心角 ?°' }, highlightTarget: 'none' },
+    options: [
+      O('a', '(35.7−10×2)÷(10×2×3.14)×360', { correct: true }),
+      O('b', '35.7÷(10×2×3.14)×360', { tag: 'sector_arc_only', highlight: 'sector_radii', hint: '35.7 是整個周長，裡面包含兩條半徑。要先減掉 10×2，才是弧長。' }),
+      O('c', '(35.7−10)÷(10×2×3.14)×360', { tag: 'sector_one_radius', highlight: 'sector_radii', hint: '周長裡有兩條半徑，要減掉 10×2。' }),
+    ],
+    answer: 90, unit: '度',
+    steps: ['先求弧長：35.7 − 兩條半徑。', '弧長 ÷ 整圓周長 = 佔整圓的幾分之幾，再 × 360。'],
+    explain: '弧長 = 35.7 − 20 = 15.7；整圓周長 = 62.8；15.7 ÷ 62.8 = 1/4，圓心角 = 360 × 1/4 = 90（度）。' },
+
+  /* ===== 領域四：魔王神殿 ===== */
+  { id: 'd4q1', domain: 4, order: 1, bonus: false,
+    stem: '神殿前的操場跑道：兩端是半圓（直徑 40 公尺），中間有兩條各 100 公尺的直線。跑一圈是多少公尺？',
+    shape: { shapeType: 'stadium_track', dimensions: { diameter: 40, straightLength: 100 }, highlightTarget: 'none' },
+    options: [
+      O('a', '40×3.14+100×2', { correct: true }),
+      O('b', '40×3.14+100', { tag: 'composite_missing', highlight: 'combined_circles', hint: '看！兩個半圓拼成一個完整的圓。直線有「上下兩條」，都要算。' }),
+      O('c', '40×3.14÷2+100×2', { tag: 'composite_missing', highlight: 'combined_circles', hint: '兩端各有一個半圓，合起來是「一個整圓」，不是只有半個。' }),
+    ],
+    answer: 325.6, unit: '公尺',
+    steps: ['兩個半圓拼成整圓：直徑 40，圓周長 = 40 × 3.14。', '兩條直線：100 × 2。最後把兩部分加起來。'],
+    explain: '圓周長 = 40×3.14 = 125.6，兩條直線 = 200，跑一圈 = 325.6（公尺）。' },
+  { id: 'd4q2', domain: 4, order: 2, bonus: false,
+    stem: '新月形石板：外面是直徑 20 公分的大半圓弧，裡面挖掉一個直徑 10 公分的小半圓（圖中的藍色弧線），底邊剩下 10 公分的直線。石板的周長是多少公分？',
+    shape: { shapeType: 'crescent', dimensions: { diameter: 20, diameter2: 10, straightLength: 10 }, highlightTarget: 'none' },
+    options: [
+      O('a', '20×3.14÷2+10×3.14÷2+10', { correct: true }),
+      O('b', '20×3.14÷2+10×3.14÷2', { tag: 'composite_missing', highlight: 'arc_only', hint: '兩段弧線都算對了！但底邊那段 10 公分的直線也在周長上喔。' }),
+      O('c', '20×3.14+10×3.14+10', { tag: 'composite_missing', highlight: 'arc_only', hint: '它們都只是「半圓」的弧線，不是整個圓周長，要 ÷ 2。' }),
+    ],
+    answer: 57.1, unit: '公分',
+    steps: ['大半圓弧：20 × 3.14 ÷ 2。', '小半圓弧：10 × 3.14 ÷ 2。再加上直線 10。'],
+    explain: '大弧 31.4 + 小弧 15.7 + 直線 10 = 57.1（公分）。' },
+  { id: 'd4q3', domain: 4, order: 3, bonus: false,
+    stem: '魔王的戰車輪子直徑 50 公分，輪子滾動 20 圈，戰車前進多少公分？',
+    shape: { shapeType: 'circle', dimensions: { diameter: 50 }, highlightTarget: 'none' },
+    options: [
+      O('a', '50×3.14×20', { correct: true }),
+      O('b', '50×2×3.14×20', { tag: 'circ_d_as_r', highlight: 'diameter', hint: '50 公分是直徑，不用再乘 2。' }),
+      O('c', '50×3.14', { tag: 'composite_missing', highlight: 'none', hint: '這只是滾動「1 圈」的距離，題目說要滾 20 圈喔。' }),
+    ],
+    answer: 3140, unit: '公分',
+    steps: ['一圈前進：50 × 3.14。', '再乘 20 圈。'],
+    explain: '一圈 = 50×3.14 = 157，20 圈 = 157×20 = 3140（公分）。' },
+  { id: 'd4q4', domain: 4, order: 4, bonus: false,
+    stem: '魔王的車子前輪直徑 40 公分、後輪直徑 80 公分。後輪滾動 10 圈的距離，前輪要滾動幾圈？',
+    shape: { shapeType: 'circle', dimensions: { diameter: 40, diameter2: 80 }, highlightTarget: 'none' },
+    options: [
+      O('a', '80×3.14×10÷(40×3.14)', { correct: true }),
+      O('b', '10×40÷80', { tag: 'ratio_inverse', highlight: 'diameter', hint: '小輪子一圈走得比較短，要滾「更多」圈才追得上。圈數與直徑成反比。' }),
+      O('c', '80×3.14×10', { tag: 'ratio_inverse', highlight: 'none', hint: '這是「距離」。還要除以前輪一圈的距離，才是前輪圈數。' }),
+    ],
+    answer: 20, unit: '圈',
+    steps: ['先算後輪 10 圈走的距離：80 × 3.14 × 10。', '再除以前輪一圈的長度 40 × 3.14。'],
+    explain: '後輪 10 圈 = 2512 公分，前輪一圈 = 125.6 公分，2512 ÷ 125.6 = 20（圈）。' },
+  { id: 'd4q5', domain: 4, order: 5, bonus: true,
+    stem: '【隱藏寶箱】標準跑道每一道寬 1.2 公尺，兩端是半圓，直線部分一樣長。外圈跑道比內圈跑道長多少公尺？',
+    shape: { shapeType: 'stadium_track', dimensions: { diameter: 36, straightLength: 80 }, highlightTarget: 'none' },
+    options: [
+      O('a', '2×3.14×1.2', { correct: true }),
+      O('b', '3.14×1.2', { tag: 'composite_missing', highlight: 'combined_circles', hint: '兩端各有半圓，合起來是整圓，半徑差 1.2 → 圓周長差要乘 2。' }),
+      O('c', '2×3.14×1.2×2', { tag: 'composite_missing', highlight: 'combined_circles', hint: '直線一樣長，只有圓的部分不同。差 = 半徑差 × 2 × 3.14，不需要再乘 2。' }),
+    ],
+    answer: 7.536, unit: '公尺', tol: 0.011,
+    steps: ['直線部分一樣長，差距只來自「兩個半圓合成的圓」。', '半徑差 1.2，圓周長差 = 1.2 × 2 × 3.14。'],
+    explain: '圓周長差 = 1.2×2×3.14 = 7.536，約 7.54（公尺）。' },
+];
+const qById = id => QUESTIONS.find(q => q.id === id);
+const mainIds = d => QUESTIONS.filter(q => q.domain === d && !q.bonus).map(q => q.id);
+
+/* ---------- 模擬班級資料（mockClassData） ---------- */
+const MOCK_CLASS = {
+  classCode: '601',
+  students: [
+    { name: '陳小宇', seat: 1, avatar: '🦊', progress: 20, avgSec: 38, errors: { rev_forgot_half: 1, calc: 2 } },
+    { name: '林思妤', seat: 2, avatar: '🐼', progress: 17, avgSec: 52, errors: { sector_arc_only: 2, calc: 1 } },
+    { name: '王柏翰', seat: 3, avatar: '🐲', progress: 12, avgSec: 61, errors: { sector_arc_only: 1, circ_d_as_r: 1, calc: 3 } },
+    { name: '張雅婷', seat: 4, avatar: '🦉', progress: 20, avgSec: 41, errors: { calc: 1 } },
+    { name: '李承恩', seat: 5, avatar: '🐱', progress: 9, avgSec: 74, errors: { circ_d_as_r: 2, rev_forgot_half: 2, calc: 4 } },
+    { name: '黃詩涵', seat: 6, avatar: '🐸', progress: 14, avgSec: 58, errors: { rev_forgot_laps: 1, sector_one_radius: 1 } },
+    { name: '吳冠宇', seat: 7, avatar: '🦊', progress: 6, avgSec: 80, errors: { circ_area_confuse: 2, calc: 2 } },
+    { name: '蔡宜庭', seat: 8, avatar: '🐼', progress: 16, avgSec: 49, errors: { sector_arc_only: 3, composite_missing: 1, ratio_inverse: 1, calc: 1 } },
+  ],
+};
+
+/* ---------- storageAdapter：預設 LocalStorage Demo 模式（含單元命名空間） ---------- */
+const FIREBASE_CONFIGURED = false;
+const KEY_STATE = 'pi-adventure-u6-v1';
+const KEY_CLASS = 'pi-adventure-u6-class-v1';
+const mem = {};
+const storageAdapter = {
+  mode: FIREBASE_CONFIGURED ? 'firebase' : 'demo',
+  read(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch (e) { return key in mem ? mem[key] : fallback; }
+  },
+  write(key, val) {
+    mem[key] = val;
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  },
+};
+
+/* ---------- 戰績代碼編碼與批次解碼（免後端跨裝置彙整） ---------- */
+function encodeRecord(s) {
+  if (!s.student) return '';
+  const done = Object.values(s.completed);
+  const payload = {
+    v: 1,
+    u: CURRENT_UNIT.id,
+    c: s.student.classCode,
+    s: Number(s.student.seat) || 0,
+    n: s.student.name,
+    a: s.student.avatar,
+    p: done.length,
+    t: done.length ? Math.round(done.reduce((acc, cur) => acc + cur.timeMs, 0) / done.length / 1000) : 0,
+    g: s.gems,
+    m: s.maxCombo,
+    e: summarizeErrors(s.log),
+  };
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return 'PI6:' + btoa(bin);
+}
+
+function decodeRecords(rawText) {
+  const matches = String(rawText).match(/PI6:[A-Za-z0-9+/=]+/g) || [];
+  const results = [];
+  for (const token of matches) {
+    try {
+      const b64 = token.slice(4);
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const json = new TextDecoder().decode(bytes);
+      const data = JSON.parse(json);
+      if (data && data.n && data.c) {
+        results.push({
+          classCode: String(data.c).trim(),
+          seat: Number(data.s) || 0,
+          name: String(data.n).trim(),
+          avatar: data.a || '🦊',
+          progress: Number(data.p) || 0,
+          avgSec: Number(data.t) || 0,
+          gems: Number(data.g) || 0,
+          maxCombo: Number(data.m) || 0,
+          errors: data.e || {},
+          real: true,
+        });
+      }
+    } catch (err) {
+      // 略過格式不符的片段
+    }
+  }
+  return results;
+}
+
+/* ---------- 狀態管理 ---------- */
+const PERSIST = ['student', 'gems', 'combo', 'maxCombo', 'completed', 'bonusUnlocked', 'log'];
+const blank = () => ({ student: null, gems: 0, combo: 0, maxCombo: 0, completed: {}, bonusUnlocked: {}, log: [] });
+const store = (() => {
+  let state = { ...blank(), ...storageAdapter.read(KEY_STATE, {}), route: { name: 'home' } };
+  const subs = new Set();
+  return {
+    get: () => state,
+    set(patch) {
+      state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+      const snap = {}; PERSIST.forEach(k => snap[k] = state[k]);
+      storageAdapter.write(KEY_STATE, snap);
+      syncClassRecord(state);
+      subs.forEach(f => f());
+    },
+    sub(f) { subs.add(f); return () => subs.delete(f); },
+  };
+})();
+const useGame = () => useSyncExternalStore(store.sub, store.get);
+
+function summarizeErrors(log) {
+  const out = {};
+  log.forEach(l => { out[l.tag] = (out[l.tag] || 0) + 1; });
+  return out;
+}
+function syncClassRecord(s) {
+  if (!s.student) return;
+  const book = storageAdapter.read(KEY_CLASS, {});
+  const code = s.student.classCode;
+  book[code] = book[code] || {};
+  const done = Object.values(s.completed);
+  book[code][s.student.seat + '-' + s.student.name] = {
+    name: s.student.name, seat: Number(s.student.seat) || 0, avatar: s.student.avatar,
+    progress: done.length,
+    avgSec: done.length ? Math.round(done.reduce((a, c) => a + c.timeMs, 0) / done.length / 1000) : 0,
+    errors: summarizeErrors(s.log), real: true,
+  };
+  storageAdapter.write(KEY_CLASS, book);
+}
+function importRecordsToBook(records) {
+  const book = storageAdapter.read(KEY_CLASS, {});
+  records.forEach(rec => {
+    const code = rec.classCode;
+    book[code] = book[code] || {};
+    book[code][rec.seat + '-' + rec.name] = {
+      name: rec.name,
+      seat: rec.seat,
+      avatar: rec.avatar,
+      progress: rec.progress,
+      avgSec: rec.avgSec,
+      errors: rec.errors,
+      real: true,
+    };
+  });
+  storageAdapter.write(KEY_CLASS, book);
+}
+
+const actions = {
+  go: (name, param) => store.set({ route: { name, param } }),
+  login(student) { store.set({ ...blank(), student, route: { name: 'map' } }); },
+  restart() { store.set({ ...blank(), student: store.get().student, route: { name: 'map' } }); },
+  wrong(q, tag, kind) {
+    store.set(s => ({ combo: 0, log: [...s.log, { ts: Date.now(), qid: q.id, domain: q.domain, tag, kind }] }));
+  },
+  complete(q, info) {
+    store.set(s => {
+      const clean = info.s1Wrong === 0 && info.s2Wrong === 0 && !info.revealed;
+      const combo = clean ? s.combo + 1 : 0;
+      const base = clean ? 10 : 5;
+      const gems = (info.revealed ? 2 : base) * (q.bonus ? 2 : 1);
+      const bonusUnlocked = { ...s.bonusUnlocked };
+      if (!q.bonus && combo >= 2) bonusUnlocked[q.domain] = true;
+      return {
+        combo, maxCombo: Math.max(s.maxCombo, combo), gems: s.gems + gems, bonusUnlocked,
+        completed: { ...s.completed, [q.id]: { ...info, gems, timeMs: info.timeMs } },
+      };
+    });
+  },
+};
+function nodeStatus(s, q) {
+  if (s.completed[q.id]) return 'done';
+  if (q.bonus) return s.bonusUnlocked[q.domain] ? 'open' : 'hidden';
+  if (q.domain > 1 && !mainIds(q.domain - 1).every(id => s.completed[id])) return 'locked';
+  if (q.order > 1 && !s.completed['d' + q.domain + 'q' + (q.order - 1)]) return 'locked';
+  return 'open';
+}
+const mainAllDone = s => QUESTIONS.filter(q => !q.bonus).every(q => s.completed[q.id]);
+
+/* ---------- 工具 ---------- */
+function parseNum(str) {
+  const t = String(str).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[．。]/g, '.').replace(/[,，\s]/g, '');
+  return /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+}
+function checkAnswer(q, str) {
+  const v = parseNum(str);
+  if (Number.isNaN(v)) return false;
+  return Math.abs(v - q.answer) <= (q.tol || 1e-6);
+}
+function seeded(id) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function shuffle(arr, id) { const r = seeded(id), a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const fmt = n => String(Math.round(n * 1000) / 1000);
+
+async function copyTextSafe(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ---------- 圖示 ---------- */
+const ICONS = {
+  gem: <><path d="M6 3h12l4 6-10 12L2 9z" /><path d="M2 9h20M12 21 8 9l4-6 4 6z" /></>,
+  flame: <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" />,
+  lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
+  check: <path d="M4 12l5 5L20 6" />,
+  pen: <path d="M3 21l3-1 13-13-2-2L4 18zM15 5l4 4" />,
+  hl: <path d="M4 20h16M7 16l9-9 3 3-9 9H7z" />,
+  eraser: <path d="M20 20H9L3 14l10-10 8 8-7 8M9 20l-5-5" />,
+  trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />,
+};
+const Icon = ({ n }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[n]}</svg>
+);
+const Logo = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#FFB400" stroke="#14304A" strokeWidth="2.5" />
+    <text x="16" y="22.5" textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight="700" fontSize="19" fill="#14304A">π</text></svg>
+);
+const Spirit = () => (
+  <svg viewBox="0 0 54 54" aria-hidden="true">
+    <path d="M27 4c13 0 21 9 21 21v22l-6-4-5 5-5-5-5 5-5-5-5 5-5-5-6 4V25C6 13 14 4 27 4z" fill="#FFF1CC" stroke="#14304A" strokeWidth="2.5" strokeLinejoin="round" />
+    <circle cx="19" cy="24" r="3" fill="#14304A" /><circle cx="35" cy="24" r="3" fill="#14304A" />
+    <path d="M21 32q6 6 12 0" stroke="#14304A" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    <text x="27" y="15" textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight="700" fontSize="10" fill="#D2762A">π</text>
+  </svg>
+);
+
+/* =====================================================================
+   DynamicGeometrySVG — 參數化幾何與鷹架高亮
+   ===================================================================== */
+const polar = (cx, cy, r, deg) => { const a = deg * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+const INK = '#14304A', BLUE = '#1B6CA8', RED = '#EF4444';
+const FILL = 'rgba(27,108,168,.10)';
+
+function Label({ x, y, children, color = INK, anchor = 'middle', size = 14 }) {
+  return <text x={x} y={y} textAnchor={anchor} fontSize={size} fontWeight="700" fill={color} fontFamily="Fredoka,'Noto Sans TC',sans-serif" paintOrder="stroke" stroke="#F3F9FE" strokeWidth="4" strokeLinejoin="round">{children}</text>;
+}
+
+function DynamicGeometrySVG({ shapeType, dimensions: d, highlightTarget: hl }) {
+  const W = 360, H = 240;
+  const [merged, setMerged] = useState(false);
+  useEffect(() => {
+    setMerged(false);
+    if (hl === 'combined_circles') { const t = setTimeout(() => setMerged(true), 500); return () => clearTimeout(t); }
+  }, [hl, shapeType]);
+
+  const unitLabel = d.unit || '公分';
+  let body = null;
+
+  if (shapeType === 'circle') {
+    const r1 = d.radius ?? (d.diameter ? d.diameter / 2 : 1);
+    const r2 = d.radius2 ?? (d.diameter2 ? d.diameter2 / 2 : null);
+    const circles = [];
+    if (r2) {
+      const big = Math.max(r1, r2), R = 64;
+      circles.push({ r: R * r1 / big, cx: 92, name: d.diameter2 ? '前輪' : '' , val: r1, key: 1 });
+      circles.push({ r: R * r2 / big, cx: 262, name: d.diameter2 ? '後輪' : '', val: r2, key: 2 });
+      circles.forEach(c => c.cy = 120);
+    } else circles.push({ r: 80, cx: 180, cy: 120, val: r1, key: 1 });
+    const useDia = d.diameter != null || d.diameter2 != null;
+    body = circles.map((c, i) => {
+      const showDia = hl === 'diameter' || (useDia && !d.unknown);
+      const showRad = hl === 'radius' || (!useDia && !d.unknown && hl !== 'diameter');
+      const realVal = useDia ? c.val * 2 : c.val;
+      return (
+        <g key={c.key}>
+          {d.inSquare && <rect x={c.cx - c.r} y={c.cy - c.r} width={c.r * 2} height={c.r * 2} fill="none" stroke={INK} strokeWidth="2.5" strokeDasharray="6 4" />}
+          <circle cx={c.cx} cy={c.cy} r={c.r} fill={FILL} stroke={d.circumference ? BLUE : INK} strokeWidth={d.circumference ? 5 : 3} />
+          {(showDia || d.unknown === 'diameter') && (
+            <line x1={c.cx - c.r} y1={c.cy} x2={c.cx + c.r} y2={c.cy} stroke={hl === 'diameter' ? RED : INK} strokeWidth={hl === 'diameter' ? 5 : 2.5} strokeDasharray={d.unknown ? '7 5' : undefined} className={hl === 'diameter' ? 'pulse' : ''} />
+          )}
+          {(showRad || d.unknown === 'radius') && (
+            <line x1={c.cx} y1={c.cy} x2={c.cx + c.r} y2={c.cy} stroke={hl === 'radius' ? RED : INK} strokeWidth={hl === 'radius' ? 5 : 2.5} strokeDasharray={d.unknown ? '7 5' : undefined} className={hl === 'radius' ? 'pulse' : ''} />
+          )}
+          <circle cx={c.cx} cy={c.cy} r="3.5" fill={INK} />
+          {!d.unknown && (useDia
+            ? <Label x={c.cx} y={c.cy - 8}>{(c.name ? c.name + ' ' : '') + '直徑 ' + fmt(realVal) + ' ' + unitLabel}</Label>
+            : <Label x={c.cx + c.r / 2} y={c.cy - 8}>{(r2 ? (i ? '小圓 ' : '大圓 ') : '') + '半徑 ' + fmt(realVal)}</Label>)}
+          {d.unknown && <Label x={c.cx} y={c.cy - 8} color={BLUE}>{d.unknown === 'diameter' ? '直徑 = ?' : '半徑 = ?'}</Label>}
+          {hl === 'diameter' && !d.unknown && <Label x={c.cx} y={c.cy + 22} color={RED}>這條線就是直徑</Label>}
+          {hl === 'radius' && <Label x={c.cx + c.r / 2} y={c.cy + 22} color={RED}>先把半徑 ×2</Label>}
+          {hl === 'diameter' && d.unknown && <Label x={c.cx} y={c.cy + 22} color={RED}>圓周長 ÷ 3.14 = 直徑</Label>}
+        </g>
+      );
+    });
+    if (d.circumference) body = <>{body}<Label x={180} y={22} color={BLUE} size={16}>{'圓周長 ' + d.circumference + ' ' + unitLabel + (d.unknown === 'diameter' && d.laps ? '（繞 ' + d.laps + ' 圈總長）' : '')}</Label></>;
+    if (d.inSquare) body = <>{body}<Label x={180} y={228} color={INK}>圓剛好貼住正方形的四邊</Label></>;
+  }
+
+  if (shapeType === 'sector') {
+    const r = 95, th = d.angle, cy0 = 120;
+    const s = -th / 2, e = th / 2;
+    const xs = [0]; for (let a = s; a <= e; a += 2) xs.push(r * Math.cos(a * Math.PI / 180));
+    const cx = W / 2 - (Math.min(...xs) + Math.max(...xs)) / 2;
+    const [x0, y0] = polar(cx, cy0, r, s), [x1, y1] = polar(cx, cy0, r, e);
+    const large = th > 180 ? 1 : 0;
+    const radHot = hl === 'sector_radii', arcHot = hl === 'arc_only';
+    const mid = polar(cx, cy0, r * 0.55, s);
+    body = (
+      <g>
+        <path d={`M${cx} ${cy0} L${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`} fill={FILL} stroke="none" />
+        <path d={`M${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1}`} fill="none" stroke={arcHot ? BLUE : INK} strokeWidth={arcHot ? 6 : 3} strokeLinecap="round" className={arcHot ? 'pulse' : ''} />
+        <line x1={cx} y1={cy0} x2={x0} y2={y0} stroke={radHot ? RED : INK} strokeWidth={radHot ? 4 : 3} className={radHot ? 'pulse' : ''} />
+        <line x1={cx} y1={cy0} x2={x1} y2={y1} stroke={radHot ? RED : INK} strokeWidth={radHot ? 4 : 3} className={radHot ? 'pulse' : ''} />
+        <circle cx={cx} cy={cy0} r="3.5" fill={INK} />
+        <Label x={mid[0]} y={mid[1] - 8}>{'半徑 ' + d.radius + ' ' + unitLabel}</Label>
+        <Label x={cx + (th >= 180 ? 0 : r * 0.35)} y={cy0 + (th >= 180 ? 24 : 6)} color={BLUE}>{d.fractionText}</Label>
+        {radHot && <Label x={W / 2} y={228} color={RED} size={16}>別忘了這兩條半徑！</Label>}
+        {arcHot && <Label x={W / 2} y={228} color={BLUE} size={16}>弧長只是周長的一部分</Label>}
+      </g>
+    );
+  }
+
+  if (shapeType === 'stadium_track') {
+    const dia = d.diameter, L = d.straightLength, sc = 270 / (L + dia), r = dia / 2 * sc, cy = 120;
+    const lx = W / 2 - L * sc / 2, rx = W / 2 + L * sc / 2, shift = (rx - lx) / 2;
+    body = (
+      <g>
+        <g style={{ opacity: merged ? .45 : 1 }} className="slide">
+          <line x1={lx} y1={cy - r} x2={rx} y2={cy - r} stroke={INK} strokeWidth="3.5" />
+          <line x1={lx} y1={cy + r} x2={rx} y2={cy + r} stroke={INK} strokeWidth="3.5" />
+        </g>
+        <g className="slide" style={{ transform: `translateX(${merged ? shift : 0}px)` }}>
+          <path d={`M${lx} ${cy - r} A${r} ${r} 0 0 0 ${lx} ${cy + r}`} fill={FILL} stroke={hl === 'combined_circles' ? RED : INK} strokeWidth={hl === 'combined_circles' ? 5 : 3.5} />
+        </g>
+        <g className="slide" style={{ transform: `translateX(${merged ? -shift : 0}px)` }}>
+          <path d={`M${rx} ${cy + r} A${r} ${r} 0 0 0 ${rx} ${cy - r}`} fill={FILL} stroke={hl === 'combined_circles' ? RED : INK} strokeWidth={hl === 'combined_circles' ? 5 : 3.5} />
+        </g>
+        <g style={{ opacity: merged ? 0 : 1 }} className="slide">
+          <line x1={lx} y1={cy - r} x2={lx} y2={cy + r} stroke={BLUE} strokeWidth="2" strokeDasharray="5 4" />
+          <Label x={lx + 4} y={cy + 5} color={BLUE} anchor="start" size={12}>{'直徑 ' + dia + ' 公尺'}</Label>
+          <Label x={W / 2} y={cy - r - 8}>{'直線 ' + L + ' 公尺'}</Label>
+          <Label x={W / 2} y={cy + r + 22}>{'直線 ' + L + ' 公尺'}</Label>
+        </g>
+        {merged && <Label x={W / 2} y={cy + r + 44} color={RED} size={15}>兩個半圓拼成一個圓，直線有上下兩條</Label>}
+        {!merged && hl === 'combined_circles' && <Label x={W / 2} y={228} color={RED}>看看兩個半圓會變成什麼…</Label>}
+      </g>
+    );
+  }
+
+  if (shapeType === 'crescent') {
+    const D = 250, x0 = (W - D) / 2, cy = 150, R = D / 2, rs = D / 4;
+    const A = [x0, cy], B = [x0 + D, cy], C = [x0 + D / 2, cy];
+    const arcHot = hl === 'arc_only';
+    body = (
+      <g>
+        <path d={`M${A[0]} ${A[1]} A${R} ${R} 0 0 1 ${B[0]} ${B[1]} L${C[0]} ${C[1]} A${rs} ${rs} 0 0 0 ${A[0]} ${A[1]} Z`} fill={FILL} stroke="none" />
+        <path d={`M${A[0]} ${A[1]} A${R} ${R} 0 0 1 ${B[0]} ${B[1]}`} fill="none" stroke={arcHot ? BLUE : INK} strokeWidth={arcHot ? 6 : 3.5} className={arcHot ? 'pulse' : ''} />
+        <path d={`M${C[0]} ${C[1]} A${rs} ${rs} 0 0 0 ${A[0]} ${A[1]}`} fill="none" stroke={arcHot ? BLUE : INK} strokeWidth={arcHot ? 6 : 3.5} className={arcHot ? 'pulse' : ''} />
+        <line x1={C[0]} y1={C[1]} x2={B[0]} y2={B[1]} stroke={INK} strokeWidth="3.5" />
+        <Label x={W / 2} y={cy - R + 4} size={13}>{'大半圓弧（直徑 ' + d.diameter + '）'}</Label>
+        <Label x={x0 + D / 4} y={cy - rs - 6} size={12} color={BLUE}>{'小半圓弧 ' + d.diameter2}</Label>
+        <Label x={C[0] + D / 4} y={cy + 20}>{'直線 ' + d.straightLength + ' 公分'}</Label>
+        {arcHot && <Label x={W / 2} y={228} color={BLUE} size={15}>藍色弧線之外，還有一段直線喔</Label>}
+      </g>
+    );
+  }
+  return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="題目幾何圖形">{body}</svg>;
+}
+
+/* =====================================================================
+   MagicScratchpad — 手寫魔法計算紙（Pointer Events，touch-action:none）
+   ===================================================================== */
+const TOOLS = {
+  pen: { label: '魔法筆', color: '#1A2F8A', width: 4, comp: 'source-over', icon: 'pen' },
+  hl: { label: '螢光筆', color: 'rgba(255,214,0,.35)', width: 22, comp: 'source-over', icon: 'hl' },
+  eraser: { label: '橡皮擦', color: '#000', width: 28, comp: 'destination-out', icon: 'eraser' },
+};
+function MagicScratchpad() {
+  const cv = useRef(null), drawing = useRef(false), last = useRef(null);
+  const [tool, setTool] = useState('pen');
+  const [open, setOpen] = useState(true);
+  const pos = e => {
+    const c = cv.current, r = c.getBoundingClientRect();
+    return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height];
+  };
+  const down = e => {
+    e.preventDefault(); cv.current.setPointerCapture(e.pointerId);
+    drawing.current = true; last.current = pos(e);
+    draw(last.current, last.current);
+  };
+  const move = e => { if (!drawing.current) return; e.preventDefault(); const p = pos(e); draw(last.current, p); last.current = p; };
+  const up = () => { drawing.current = false; };
+  const draw = (a, b) => {
+    const ctx = cv.current.getContext('2d'), t = TOOLS[tool];
+    ctx.globalCompositeOperation = t.comp; ctx.strokeStyle = t.color; ctx.lineWidth = t.width;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  };
+  const clear = () => { const c = cv.current; c.getContext('2d').clearRect(0, 0, c.width, c.height); };
+  return (
+    <div className="pad">
+      <div className="pad-bar">
+        <strong style={{ marginRight: 4 }}>魔法計算紙</strong>
+        {Object.entries(TOOLS).map(([k, t]) => (
+          <button key={k} className="tool" aria-pressed={tool === k} onClick={() => setTool(k)}>
+            <Icon n={t.icon} />{t.label}
+          </button>
+        ))}
+        <button className="tool" onClick={clear}><Icon n="trash" />一鍵清空</button>
+        <span className="spacer" />
+        <button className="tool" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? '縮小' : '展開'}</button>
+      </div>
+      <canvas ref={cv} width={900} height={400} style={{ display: open ? 'block' : 'none' }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}
+        aria-label="手寫計算紙畫布" />
+    </div>
+  );
+}
+
+/* =====================================================================
+   TwoStageBattlePanel + StageScreen — 兩段式作答 FSM
+   phase: 's1'（選算式）→ 's2'（算答案）→ 'done'
+   ===================================================================== */
+function StageScreen({ qid }) {
+  const q = qById(qid);
+  useGame();
+  const dom = DOMAINS[q.domain - 1];
+  const [phase, setPhase] = useState('s1');
+  const [wrongOpt, setWrongOpt] = useState(null);
+  const [hint, setHint] = useState(null);
+  const [hl, setHl] = useState(q.shape.highlightTarget);
+  const [s1Wrong, setS1Wrong] = useState(0);
+  const [s2Wrong, setS2Wrong] = useState(0);
+  const [val, setVal] = useState('');
+  const [hit, setHit] = useState(0);
+  const [result, setResult] = useState(null);
+  const t0 = useRef(Date.now());
+  const options = useMemo(() => shuffle(q.options, q.id), [q.id]);
+  const chosen = q.options.find(o => o.correct);
+  const keys = ['A', 'B', 'C', 'D'];
+
+  const pickOption = o => {
+    if (phase !== 's1') return;
+    if (o.correct) { setPhase('s2'); setHint(null); setWrongOpt(null); setHl('none'); setHit(h => h + 1); return; }
+    setWrongOpt(o.id); setHint({ kind: 'concept', text: o.hint }); setHl(o.highlight || 'none');
+    setS1Wrong(n => n + 1); actions.wrong(q, o.tag, 'concept');
+  };
+  const submit = e => {
+    e && e.preventDefault();
+    if (phase !== 's2' || !val.trim()) return;
+    if (checkAnswer(q, val)) { finish(false); return; }
+    const n = s2Wrong + 1;
+    setS2Wrong(n); actions.wrong(q, 'calc', 'calc');
+    setHint({ kind: 'calc', text: n >= 3 ? '多試幾次也沒關係。你可以展開計算紙分步驟算，或看看答案再繼續冒險。' : q.steps[Math.min(n - 1, q.steps.length - 1)] });
+  };
+  const finish = revealed => {
+    const info = { s1Wrong, s2Wrong, revealed, timeMs: Date.now() - t0.current };
+    actions.complete(q, info);
+    setHit(h => h + 1); setPhase('done'); setHint(null);
+    setResult({ ...info, clean: s1Wrong === 0 && s2Wrong === 0 && !revealed });
+  };
+
+  const done = phase === 'done';
+  const hp = done ? 0 : phase === 's2' ? 1 : 2;
+  const currentState = store.get();
+  const done2 = currentState.completed[q.id];
+  const next = QUESTIONS.find(x => x.domain === q.domain && x.order === q.order + 1 && !x.bonus && nodeStatus(currentState, x) === 'open');
+  const nextDomainFirst = !next && !q.bonus ? QUESTIONS.find(x => x.domain === q.domain + 1 && x.order === 1 && nodeStatus(currentState, x) === 'open') : null;
+  const bonusNode = QUESTIONS.find(x => x.domain === q.domain && x.bonus && nodeStatus(currentState, x) === 'open');
+
+  return (
+    <div className="stage">
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="monster">
+          <div className={'face' + (hit ? ' hit' : '')} key={hit} aria-hidden="true">{q.bonus ? '🎁' : dom.monster}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="small muted" style={{ fontWeight: 700 }}>{dom.name}・{q.bonus ? '隱藏寶箱（雙倍寶石）' : '第 ' + q.order + ' 關'}</div>
+            <div className="hp" aria-label={'怪物血量 ' + hp + ' / 2'}>
+              {[0, 1].map(i => <i key={i} className={i >= hp ? 'gone' : ''} />)}
+            </div>
+          </div>
+        </div>
+        <p className="stem">{q.stem}</p>
+        <div className="figure"><DynamicGeometrySVG shapeType={q.shape.shapeType} dimensions={q.shape.dimensions} highlightTarget={hl} /></div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <span className={'stagepill' + (phase === 's1' ? ' on' : '')}>第一階段・選算式</span>
+            <span className={'stagepill' + (phase === 's2' ? ' on' : '')}>第二階段・算答案</span>
+          </div>
+
+          {phase === 's1' && (
+            <div className="opts" role="group" aria-label="選擇正確的算式">
+              {options.map((o, i) => (
+                <button key={o.id} className={'opt' + (wrongOpt === o.id ? ' wrong' : '')} onClick={() => pickOption(o)}>
+                  <span className="key">{keys[i]}</span><span>{o.expr}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {phase !== 's1' && (
+            <div className="picked"><span className="small muted">你選的算式　</span>{chosen.expr}</div>
+          )}
+
+          {phase === 's2' && (
+            <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label htmlFor="ans" style={{ fontWeight: 700 }}>算算看，答案是多少{q.unit}？{q.roundTo === 0 ? '（四捨五入到個位）' : ''}</label>
+              <div className="calc-row">
+                <input id="ans" className={s2Wrong ? 'bad' : ''} inputMode="decimal" autoComplete="off" value={val}
+                  onChange={e => setVal(e.target.value)} placeholder="輸入數字" />
+                <span style={{ fontWeight: 700 }}>{q.unit}</span>
+                <button className="btn" type="submit" disabled={!val.trim()}>攻擊！</button>
+              </div>
+              {s2Wrong >= 3 && <button type="button" className="btn ghost sm" onClick={() => { setVal(fmt(q.answer)); finish(true); }}>看答案並繼續冒險</button>}
+            </form>
+          )}
+
+          {hint && (
+            <div className="spirit" role="status">
+              <Spirit />
+              <div className="bubble" style={hint.kind === 'calc' ? undefined : { background: '#FFF6E0' }}>
+                <b>{hint.kind === 'concept' ? '圓圓精靈提示・觀念' : '圓圓精靈提示・計算'}</b>{hint.text}
+              </div>
+            </div>
+          )}
+
+          {done && result && (
+            <div className="win" role="status">
+              <h3>{result.revealed ? '關卡完成，下次再挑戰！' : result.clean ? '一次過關！連勝 +1' : '過關成功！'}</h3>
+              <p><span className="num"><b>{q.answer}</b></span> {q.unit}　{q.explain}</p>
+              <p className="small muted">獲得 {done2 ? done2.gems : 0} 顆寶石{q.bonus ? '（寶箱雙倍）' : ''}。</p>
+              {bonusNode && (
+                <div className="bonus-banner">🎁 連勝達成！本領域的「隱藏寶箱」已發光解鎖（雙倍寶石獎勵）！</div>
+              )}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                {bonusNode && (
+                  <button className="btn sun" onClick={() => actions.go('stage', bonusNode.id)}>
+                    ✨ 隱藏寶箱已解鎖！立即挑戰
+                  </button>
+                )}
+                {next && (
+                  <button className={bonusNode ? 'btn' : 'btn sun'} onClick={() => actions.go('stage', next.id)}>
+                    下一關
+                  </button>
+                )}
+                {nextDomainFirst && (
+                  <button className={bonusNode ? 'btn' : 'btn sun'} onClick={() => actions.go('stage', nextDomainFirst.id)}>
+                    前往下一領域
+                  </button>
+                )}
+                <button className="btn ghost" onClick={() => actions.go('map')}>回到地圖</button>
+              </div>
+            </div>
+          )}
+        </div>
+        <MagicScratchpad />
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   BranchingMapCanvas — 四大領域尋寶地圖
+   ===================================================================== */
+function MapScreen() {
+  const s = useGame();
+  const doneCount = Object.keys(s.completed).length;
+  const allMain = mainAllDone(s);
+  return (
+    <>
+      <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ fontSize: '2rem' }}>{s.student.avatar}</div>
+        <div style={{ flex: 1, minWidth: 180 }}>
+          <h2>{s.student.name} 的尋寶地圖</h2>
+          <p className="muted small">連續一次過關 2 題以上，該領域的隱藏寶箱就會發光。目前已通過 {doneCount} / 20 個節點。</p>
+        </div>
+        <button className={'btn ' + (allMain ? 'sun' : 'ghost')} onClick={() => actions.go('summary')}>
+          {allMain ? '前往戰績結算與匯出' : '查看戰績與匯出代碼'}
+        </button>
+      </div>
+      {DOMAINS.map(dm => {
+        const qs = QUESTIONS.filter(q => q.domain === dm.id);
+        return (
+          <section className="domain" key={dm.id} style={{ '--c': dm.color }}>
+            <div className="domain-head" style={{ background: dm.color }}>
+              <span className="tag">領域 {dm.id}</span><h3>{dm.name}</h3><p>{dm.sub}</p>
+            </div>
+            <div className="nodes">
+              <div className="path-line" aria-hidden="true" />
+              {qs.map(q => {
+                const st = nodeStatus(s, q);
+                const cls = 'node ' + (st === 'done' ? 'done' : st === 'open' ? 'open' : 'locked') + (q.bonus ? ' bonus' : '') + (st === 'hidden' ? ' hidden' : '');
+                return (
+                  <button key={q.id} className={cls} disabled={st === 'locked' || st === 'hidden'} onClick={() => actions.go('stage', q.id)}
+                    aria-label={(q.bonus ? '隱藏寶箱' : '第 ' + q.order + ' 關') + '，' + (st === 'done' ? '已完成' : st === 'open' ? '可挑戰' : '尚未解鎖')}>
+                    <span className="disc">
+                      {st === 'locked' && <Icon n="lock" />}
+                      {st === 'hidden' && '？'}
+                      {(st === 'open' || st === 'done') && (q.bonus ? '🎁' : dm.monster)}
+                      {st === 'done' && <span className="badge-check"><Icon n="check" /></span>}
+                    </span>
+                    <span className="lbl">{q.bonus ? (st === 'hidden' ? '隱藏寶箱' : '寶箱挑戰') : '第 ' + q.order + ' 關'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+/* =====================================================================
+   Summary — 結算頁（雷達圖 + 精靈復盤筆記 + 戰績代碼匯出）
+   ===================================================================== */
+function qScore(c) { return Math.max(.2, 1 - (c.s1Wrong ? .4 : 0) - (c.s2Wrong ? .2 : 0) - (c.revealed ? .2 : 0)); }
+function mastery(s) {
+  return DOMAINS.map(dm => {
+    const items = QUESTIONS.filter(q => q.domain === dm.id && s.completed[q.id]).map(q => qScore(s.completed[q.id]));
+    return { dm, pct: items.length ? Math.round(items.reduce((a, b) => a + b, 0) / items.length * 100) : 0, n: items.length };
+  });
+}
+function Radar({ data }) {
+  const C = 120, R = 85, pts = data.map((d, i) => { const a = -Math.PI / 2 + i * Math.PI / 2; return [a, d]; });
+  const xy = (a, v) => [C + R * v * Math.cos(a), C + R * v * Math.sin(a)];
+  const poly = pts.map(([a, d]) => xy(a, d.pct / 100).join(',')).join(' ');
+  return (
+    <svg viewBox="0 0 240 240" style={{ width: '100%', maxWidth: 340, height: 'auto', display: 'block', margin: '0 auto' }} role="img" aria-label="四大領域掌握度雷達圖">
+      {[.25, .5, .75, 1].map(k => <polygon key={k} points={pts.map(([a]) => xy(a, k).join(',')).join(' ')} fill="none" stroke="#C7D8E7" strokeWidth="1.5" />)}
+      {pts.map(([a], i) => <line key={i} x1={C} y1={C} x2={xy(a, 1)[0]} y2={xy(a, 1)[1]} stroke="#C7D8E7" strokeWidth="1.5" />)}
+      <polygon points={poly} fill="rgba(27,108,168,.28)" stroke="#1B6CA8" strokeWidth="3" strokeLinejoin="round" />
+      {pts.map(([a, d], i) => { const [x, y] = xy(a, d.pct / 100); return <circle key={i} cx={x} cy={y} r="4.5" fill="#FFB400" stroke="#14304A" strokeWidth="2" />; })}
+      {pts.map(([a, d], i) => { const [x, y] = xy(a, 1.2); return (
+        <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize="12" fontWeight="700" fill="#14304A" fontFamily="'Noto Sans TC',sans-serif">{d.dm.name}</text>); })}
+    </svg>
+  );
+}
+function SummaryScreen() {
+  const s = useGame();
+  const m = mastery(s);
+  const answered = m.filter(x => x.n);
+  const avg = answered.length ? answered.reduce((a, b) => a + b.pct, 0) / answered.length : 0;
+  const finished = mainAllDone(s);
+  const title = !answered.length ? '勇敢冒險者' : avg >= 90 ? '圓周率大法師' : avg >= 70 ? '圓周長騎士' : avg >= 50 ? '尋寶見習生' : '勇敢冒險者';
+  const tags = [...new Set(s.log.filter(l => l.kind === 'concept').map(l => l.tag))];
+  const calcN = s.log.filter(l => l.kind === 'calc').length;
+  const recordCode = useMemo(() => encodeRecord(s), [s]);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    const ok = await copyTextSafe(recordCode);
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3500);
+    }
+  };
+
+  return (
+    <>
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <p className="muted" style={{ fontWeight: 700 }}>{finished ? '冒險完成！' : '目前戰績（還有關卡等你挑戰）'}</p>
+        <div className="title-big">{s.student.avatar} {title}</div>
+        <div className="stats">
+          <div className="stat"><span className="small muted">總積分（寶石）</span><b>{s.gems}</b></div>
+          <div className="stat"><span className="small muted">最高連勝</span><b>{s.maxCombo}</b></div>
+          <div className="stat"><span className="small muted">已通過節點</span><b>{Object.keys(s.completed).length} / 20</b></div>
+        </div>
+      </div>
+
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10, borderColor: 'var(--ocean)' }}>
+        <h3>📤 繳交戰績代碼給老師</h3>
+        <p className="small muted">點選下方按鈕複製你的專屬戰績代碼，貼到老師指定的 Google 表單或 Classroom 作業中，老師就能看到你的闖關紀錄囉！</p>
+        <div className="code-box">
+          <input readOnly value={recordCode} onFocus={e => e.target.select()} aria-label="個人戰績代碼" />
+          <button type="button" className="btn sun" onClick={handleCopy}>📋 一鍵複製戰績代碼</button>
+        </div>
+        {copied && <p className="toast-good" role="status">✅ 已複製戰績代碼！請貼上交給老師。</p>}
+      </div>
+
+      <div className="sum-grid">
+        <div className="card">
+          <h3 style={{ marginBottom: 8 }}>四大領域掌握度</h3>
+          <Radar data={m} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            {m.map(x => <span key={x.dm.id} className="chip" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>{x.dm.name} <span className="num">{x.n ? x.pct + '%' : '未挑戰'}</span></span>)}
+          </div>
+        </div>
+        <div className="card">
+          <h3 style={{ marginBottom: 8 }}>圓圓精靈的復盤筆記</h3>
+          {!tags.length && !calcN && <p className="muted">目前沒有錯題紀錄，觀念和計算都很穩！</p>}
+          {tags.map(t => <div className="note" key={t}><b>{MISCONCEPTIONS[t].label}</b><br />{MISCONCEPTIONS[t].tip}</div>)}
+          {calcN > 0 && <div className="note"><b>{MISCONCEPTIONS.calc.label}（{calcN} 次）</b><br />{MISCONCEPTIONS.calc.tip}</div>}
+        </div>
+      </div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <button className="btn" onClick={() => actions.go('map')}>回到地圖</button>
+        <button className="btn ghost" onClick={() => actions.restart()}>重新冒險（清除本次進度）</button>
+      </div>
+    </>
+  );
+}
+
+/* =====================================================================
+   Home — 冒險者報到
+   ===================================================================== */
+const AVATARS = ['🦊', '🐼', '🦉', '🐲', '🐱', '🐸'];
+function HomeScreen() {
+  const s = useGame();
+  const [code, setCode] = useState(s.student?.classCode || '601');
+  const [seat, setSeat] = useState(s.student?.seat || '');
+  const [name, setName] = useState(s.student?.name || '');
+  const [avatar, setAvatar] = useState(s.student?.avatar || AVATARS[0]);
+  const [err, setErr] = useState('');
+  const start = e => {
+    e.preventDefault();
+    if (!code.trim() || !String(seat).trim() || !name.trim()) { setErr('請填寫班級代碼、座號和姓名喔。'); return; }
+    const same = s.student && s.student.classCode === code.trim() && String(s.student.seat) === String(seat).trim() && s.student.name === name.trim();
+    const student = { classCode: code.trim(), seat: String(seat).trim(), name: name.trim(), avatar };
+    if (same) { store.set({ student, route: { name: 'map' } }); } else actions.login(student);
+  };
+  const demo = () => actions.login({ classCode: '601', seat: '9', name: '小試身手', avatar: '🐼' });
+  return (
+    <div className="hero">
+      <div className="hero-art">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span className="unit-badge">{CURRENT_UNIT.grade}｜{CURRENT_UNIT.title}</span>
+          <h1>圓周率大冒險</h1>
+          <p style={{ fontWeight: 500 }}>打倒四大領域的怪物，解開隱藏寶箱，成為圓周率大法師！（{CURRENT_UNIT.piNote}）</p>
+        </div>
+        <svg viewBox="0 0 360 200" aria-hidden="true">
+          <path d="M0 160 Q90 120 180 150 T360 130 V200 H0Z" fill="#9ED1B7" />
+          <path d="M0 180 Q120 150 220 175 T360 165 V200 H0Z" fill="#6DB394" />
+          <circle cx="90" cy="90" r="46" fill="#FFB400" stroke="#14304A" strokeWidth="4" />
+          <line x1="44" y1="90" x2="136" y2="90" stroke="#14304A" strokeWidth="3" strokeDasharray="6 5" />
+          <text x="90" y="112" textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight="700" fontSize="56" fill="#14304A">π</text>
+          <path d="M210 150 L260 60 A100 100 0 0 1 330 112 Z" fill="#FFF1CC" stroke="#14304A" strokeWidth="4" strokeLinejoin="round" />
+          <text x="285" y="112" textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight="600" fontSize="18" fill="#14304A">r + r + 弧</text>
+        </svg>
+      </div>
+      <form className="card form" onSubmit={start}>
+        <h2>冒險者報到</h2>
+        <div className="row2">
+          <label className="field">班級代碼<input id="code" value={code} onChange={e => setCode(e.target.value)} inputMode="numeric" /></label>
+          <label className="field">座號<input id="seat" value={seat} onChange={e => setSeat(e.target.value)} inputMode="numeric" /></label>
+        </div>
+        <label className="field">姓名<input id="name" value={name} onChange={e => setName(e.target.value)} autoComplete="off" /></label>
+        <div className="field"><span>選擇角色頭像</span>
+          <div className="avatars">{AVATARS.map(a => <button type="button" key={a} className="avatar" aria-pressed={avatar === a} aria-label={'頭像 ' + a} onClick={() => setAvatar(a)}>{a}</button>)}</div>
+        </div>
+        {err && <p className="err" role="alert">{err}</p>}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button className="btn sun" type="submit">{s.student && Object.keys(s.completed).length ? '繼續冒險' : '出發冒險'}</button>
+          <button className="btn ghost" type="button" onClick={demo}>一鍵體驗示範帳號</button>
+        </div>
+        <p className="small muted">進度保存在本機瀏覽器，破關後可匯出「戰績代碼」交給老師。</p>
+      </form>
+    </div>
+  );
+}
+
+/* =====================================================================
+   教師後台：登入 / 班級戰情總覽（含戰績代碼批次匯入） / 迷思概念診斷
+   ===================================================================== */
+function TeacherLogin() {
+  return (
+    <div className="card" style={{ maxWidth: 520, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <h2>教師登入</h2>
+      <label className="field">帳號（Email）<input id="t-mail" type="email" disabled placeholder="正式模式：Firebase Auth" /></label>
+      <label className="field">密碼<input id="t-pw" type="password" disabled /></label>
+      <p className="small muted">目前未設定 Firebase 金鑰，系統以 Demo 模式（LocalStorage）運作，支援「戰績代碼批次匯入」彙整全班數據。</p>
+      <button className="btn sun" onClick={() => actions.go('t-dash', '601')}>一鍵進入班級戰情室</button>
+    </div>
+  );
+}
+function classRoster(code) {
+  const book = storageAdapter.read(KEY_CLASS, {});
+  const real = Object.values(book[code] || {});
+  const mock = code === MOCK_CLASS.classCode ? MOCK_CLASS.students : [];
+  const realKeys = new Set(real.map(r => r.name + r.seat));
+  return [...mock.filter(m => !realKeys.has(m.name + m.seat)), ...real].sort((a, b) => a.seat - b.seat);
+}
+function totals(roster) {
+  let concept = 0, calc = 0;
+  roster.forEach(st => Object.entries(st.errors).forEach(([t, n]) => { if (t === 'calc') calc += n; else concept += n; }));
+  return { concept, calc };
+}
+function TeacherDash({ code: initCode }) {
+  useGame();
+  const [code, setCode] = useState(initCode || '601');
+  const [draft, setDraft] = useState(initCode || '601');
+  const [importText, setImportText] = useState('');
+  const [importMsg, setImportMsg] = useState(null);
+  const [, bump] = useState(0);
+
+  const roster = classRoster(code);
+  const { concept, calc } = totals(roster);
+  const avgProg = roster.length ? Math.round(roster.reduce((a, b) => a + b.progress, 0) / roster.length / 20 * 100) : 0;
+  const timed = roster.filter(r => r.avgSec);
+  const avgSec = timed.length ? Math.round(timed.reduce((a, b) => a + b.avgSec, 0) / timed.length) : 0;
+  const sum = concept + calc || 1;
+
+  const handleBatchImport = () => {
+    const parsed = decodeRecords(importText);
+    if (!parsed.length) {
+      setImportMsg({ ok: false, text: '找不到有效的戰績代碼（需包含 PI6:... 開頭的代碼），請確認是否完整複製。' });
+      return;
+    }
+    importRecordsToBook(parsed);
+    const classes = [...new Set(parsed.map(p => p.classCode))];
+    if (classes.length === 1) {
+      setCode(classes[0]);
+      setDraft(classes[0]);
+    }
+    setImportText('');
+    bump(n => n + 1);
+    setImportMsg({ ok: true, text: `✅ 成功匯入 ${parsed.length} 筆學生戰績（班級：${classes.join('、')}）！下方圖表與診斷名單已即時更新。` });
+  };
+
+  const handleClearImported = () => {
+    storageAdapter.write(KEY_CLASS, {});
+    bump(n => n + 1);
+    setImportMsg({ ok: true, text: '已清除本機匯入的學生戰績紀錄。' });
+  };
+
+  return (
+    <>
+      <div className="card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end' }}>
+        <div style={{ flex: 1, minWidth: 200 }}><h2>班級戰情總覽</h2><p className="muted small">班級 {code}，共 {roster.length} 位冒險者（601 預設含 8 位範例學生，匯入同座號姓名會自動覆蓋更新）。</p></div>
+        <label className="field" style={{ width: 130 }}>班級代碼<input id="classcode" value={draft} onChange={e => setDraft(e.target.value)} /></label>
+        <button className="btn ghost" onClick={() => draft.trim() && setCode(draft.trim())}>切換 / 建立</button>
+        <button className="btn" onClick={() => actions.go('t-analytics', code)}>迷思概念診斷</button>
+      </div>
+
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <h3>📥 匯入學生戰績代碼（免後端跨裝置彙整）</h3>
+        <p className="small muted">把 Google 表單或 Classroom 收到的學生戰績代碼（可一次全選整欄貼上多筆 <code>PI6:...</code> 代碼）貼在下方，系統會自動解析並合併進班級報表。</p>
+        <label className="field">
+          <textarea rows="3" value={importText} onChange={e => setImportText(e.target.value)} placeholder="在此貼上學生回傳的戰績代碼（支援單筆或多筆同時貼上）..." />
+        </label>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" className="btn good" onClick={handleBatchImport} disabled={!importText.trim()}>匯入並更新報表</button>
+          <button type="button" className="btn ghost sm" onClick={handleClearImported}>清除匯入紀錄</button>
+        </div>
+        {importMsg && <p className={importMsg.ok ? 'toast-good' : 'err'} role="status">{importMsg.text}</p>}
+      </div>
+
+      <div className="tiles">
+        <div className="tile"><span className="small muted">學生人數</span><b>{roster.length}</b></div>
+        <div className="tile"><span className="small muted">平均闖關進度</span><b>{avgProg}%</b></div>
+        <div className="tile"><span className="small muted">平均每關通關時間</span><b>{avgSec} 秒</b></div>
+        <div className="tile"><span className="small muted">錯誤總數</span><b>{concept + calc}</b></div>
+      </div>
+      <div className="sum-grid">
+        <div className="card">
+          <h3 style={{ marginBottom: 8 }}>闖關進度</h3>
+          {!roster.length && <p className="muted">這個班級還沒有學生資料。請貼上戰績代碼匯入，或先用學生端作答。</p>}
+          {roster.map(r => (
+            <div className="srow" key={r.seat + r.name}>
+              <div style={{ fontWeight: 700 }}>{r.avatar} {r.seat} 號 {r.name}{r.real && <span className="tag-real">實測</span>}</div>
+              <div className="bar" role="img" aria-label={r.name + ' 進度 ' + r.progress + ' / 20'}><i style={{ width: r.progress / 20 * 100 + '%', background: r.progress === 20 ? 'var(--good)' : 'var(--ocean)' }} /></div>
+              <div className="small muted num">{r.progress}/20 · {r.avgSec ? r.avgSec + ' 秒/關' : '—'}</div>
+            </div>
+          ))}
+        </div>
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <h3>觀念錯誤 vs. 計算錯誤</h3>
+          <div className="bar" style={{ height: 28, borderRadius: 14 }} role="img" aria-label={'觀念錯誤 ' + concept + ' 次，計算錯誤 ' + calc + ' 次'}>
+            <i style={{ width: concept / sum * 100 + '%', background: 'var(--bad)' }} />
+            <i style={{ width: calc / sum * 100 + '%', background: 'var(--sun)' }} />
+          </div>
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+            <span><span className="swatch" style={{ background: 'var(--bad)' }} /> 觀念錯誤 <b className="num">{concept}</b></span>
+            <span><span className="swatch" style={{ background: 'var(--sun)' }} /> 計算粗心 <b className="num">{calc}</b></span>
+          </div>
+          <p className="small muted">兩段式作答把「選錯算式」和「算錯數值」分開記錄，計算粗心較多的同學需要的是檢算習慣，而不是重教幾何觀念。</p>
+        </div>
+      </div>
+    </>
+  );
+}
+function TeacherAnalytics({ code }) {
+  useGame();
+  const roster = classRoster(code);
+  const tags = Object.keys(MISCONCEPTIONS).filter(t => t !== 'calc');
+  const rows = tags.map(t => ({ t, list: roster.filter(r => r.errors[t]).map(r => ({ name: r.name, n: r.errors[t] })) }))
+    .filter(r => r.list.length).sort((a, b) => b.list.length - a.list.length);
+  const calcList = roster.filter(r => r.errors.calc).map(r => ({ name: r.name, n: r.errors.calc }));
+  const [filter, setFilter] = useState('all');
+  const show = filter === 'all' ? rows : rows.filter(r => r.t === filter);
+  return (
+    <>
+      <div className="card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ flex: 1, minWidth: 200 }}><h2>迷思概念診斷明細</h2><p className="muted small">班級 {code}，依康軒單元六常見迷思分類，點選篩選。</p></div>
+        <button className="btn ghost" onClick={() => actions.go('t-dash', code)}>回班級戰情</button>
+      </div>
+      <div className="pills" role="group" aria-label="迷思篩選">
+        <button className="pill" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>全部</button>
+        {rows.map(r => <button key={r.t} className="pill" aria-pressed={filter === r.t} onClick={() => setFilter(r.t)}>{MISCONCEPTIONS[r.t].label.slice(0, 12)}…</button>)}
+      </div>
+      {!show.length && <div className="card muted">目前沒有符合的觀念錯誤紀錄。</div>}
+      {show.map(r => (
+        <div className="card" key={r.t}>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <h3>{MISCONCEPTIONS[r.t].label}</h3><span className="chip">{r.list.length} 人</span>
+          </div>
+          <p className="small muted">教學建議：{MISCONCEPTIONS[r.t].tip}</p>
+          <div className="names">{r.list.map(x => <span className="name" key={x.name}>{x.name}・{x.n} 次</span>)}</div>
+        </div>
+      ))}
+      {filter === 'all' && calcList.length > 0 && (
+        <div className="card">
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <h3>{MISCONCEPTIONS.calc.label}</h3><span className="chip">{calcList.length} 人</span>
+          </div>
+          <p className="small muted">這些同學算式選對，只是數值算錯，建議練習直式與估算檢查。</p>
+          <div className="names">{calcList.map(x => <span className="name" key={x.name} style={{ background: 'var(--sun-soft)', color: 'var(--sun-ink)' }}>{x.name}・{x.n} 次</span>)}</div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* =====================================================================
+   App — 路由與頂欄
+   ===================================================================== */
+function routePath(r) {
+  return { home: '/', map: '/map', summary: '/summary', 't-login': '/teacher/login' }[r.name]
+    || (r.name === 'stage' ? '/stage/' + r.param : r.name === 't-dash' ? '/teacher/dashboard' : '/teacher/analytics/' + r.param);
+}
+function App() {
+  const s = useGame();
+  const r = s.route;
+  const isTeacher = r.name.startsWith('t-');
+  useEffect(() => { window.scrollTo(0, 0); }, [r.name, r.param]);
+  const needStudent = ['map', 'stage', 'summary'].includes(r.name) && !s.student;
+  const view = needStudent ? <HomeScreen /> :
+    r.name === 'home' ? <HomeScreen /> :
+    r.name === 'map' ? <MapScreen /> :
+    r.name === 'stage' ? <StageScreen key={r.param} qid={r.param} /> :
+    r.name === 'summary' ? <SummaryScreen /> :
+    r.name === 't-login' ? <TeacherLogin /> :
+    r.name === 't-dash' ? <TeacherDash key={r.param} code={r.param} /> :
+    <TeacherAnalytics key={r.param} code={r.param} />;
+  return (
+    <div className="wrap">
+      <header className="topbar">
+        <button className="brand" onClick={() => actions.go(s.student && !isTeacher ? 'map' : 'home')}><Logo />圓周率大冒險</button>
+        <span className="route">{routePath(r)}</span>
+        <span className="spacer" />
+        {s.student && !isTeacher && <>
+          <span className="chip fire" title="連勝 Combo"><Icon n="flame" /><span className="num">Combo {s.combo}</span></span>
+          <span className="chip"><Icon n="gem" /><span className="num">{s.gems}</span></span>
+        </>}
+        <span className="chip mode">{storageAdapter.mode === 'demo' ? 'Demo 模式（支援代碼匯入）' : 'Firebase'}</span>
+        {isTeacher
+          ? <button className="btn ghost sm" onClick={() => actions.go('home')}>回學生端</button>
+          : <button className="btn ghost sm" onClick={() => actions.go('t-login')}>教師後台入口</button>}
+      </header>
+      <main>{view}</main>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body></html>
