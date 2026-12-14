@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>六上數學糖果島大冒險｜康軒版 6~9 單元期末篇 v2.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 45%, #E0F2FE 100%);
+      min-height: 100vh;
+      font-size: 17px;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+    .candy-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #FDE68A;
+      box-shadow: 0 10px 25px -5px rgba(217, 119, 6, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+    }
+    .candy-btn {
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .candy-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    .candy-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    @keyframes antMarch {
+      to { stroke-dashoffset: -36; }
+    }
+    .ant-march {
+      stroke-dasharray: 10 8;
+      animation: antMarch 1.1s linear infinite;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="pb-12">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // ==================== 1. 工具與編碼函式 ====================
+    const STORAGE_KEY = 'candy_math_6a_part2_v2';
+
+    function utf8ToB64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin);
+    }
+
+    function b64ToUtf8(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function encodeProgressCode(state) {
+      const u = [6, 7, 8, 9].map(uid => {
+        const doneSet = new Set(state.completedIds.filter(id => id.startsWith(`u${uid}_`)).map(id => id.split('_')[1]));
+        return doneSet.size;
+      });
+      const payload = {
+        c: state.profile.className || '601',
+        s: state.profile.seat || '0',
+        n: state.profile.name || '未具名探險家',
+        st: state.stars,
+        u: u,
+        e: [state.conceptErrors, state.calcErrors]
+      };
+      return 'PI6789:' + utf8ToB64(JSON.stringify(payload));
+    }
+
+    function decodeProgressCode(rawText) {
+      const matches = rawText.match(/PI6789:[A-Za-z0-9+/=]+/g) || [];
+      const results = [];
+      matches.forEach(token => {
+        try {
+          const jsonStr = b64ToUtf8(token.split(':')[1]);
+          const data = JSON.parse(jsonStr);
+          if (data && Array.isArray(data.u)) {
+            results.push({
+              className: String(data.c || '601'),
+              seat: parseInt(data.s, 10) || 0,
+              name: String(data.n || '未具名探險家'),
+              stars: Number(data.st) || 0,
+              u: data.u.map(n => Number(n) || 0),
+              conceptErrors: Array.isArray(data.e) ? (Number(data.e[0]) || 0) : 0,
+              calcErrors: Array.isArray(data.e) ? (Number(data.e[1]) || 0) : 0,
+              raw: token
+            });
+          }
+        } catch (err) {
+          console.warn('Invalid token skipped:', token);
+        }
+      });
+      return results;
+    }
+
+    // ==================== 2. 題庫架構（含變體題 variants 與分步拆解 steps） ====================
+    const UNITS_META = [
+      { id: 6, title: '小島 6：圓周長與扇形周長', short: '圓周長與扇形', color: 'amber', icon: '⭕' },
+      { id: 7, title: '小島 7：圓面積與扇形面積', short: '圓面積與扇形', color: 'emerald', icon: '🍕' },
+      { id: 8, title: '小島 8：速率大挑戰', short: '速率', color: 'sky', icon: '🚀' },
+      { id: 9, title: '小島 9：放大縮圖與比例尺', short: '比例尺', color: 'purple', icon: '🗺️' }
+    ];
+
+    const QUESTION_BANK = [
+      // ---------- 單元 6：基礎 (4) ----------
+      {
+        id: 'u6_b1', unit: 6, level: 'basic',
+        title: '圓形糖果盤的周長',
+        diagram: { type: 'circle_d', d: 20 },
+        formulaHint: '圓周長 ＝ 直徑 × 3.14',
+        variants: [
+          {
+            prompt: '一個直徑 20 公分的圓形糖果盤，它的圓周長大約是多少公分？',
+            diagram: { type: 'circle_d', d: 20 },
+            options: ['20 × 3.14', '20 × 2 × 3.14', '10 × 10 × 3.14'],
+            correctIdx: 0,
+            answer: 62.8, unit: '公分',
+            fairyHint: '題目給的是「直徑 20 公分」，直接用「直徑 × 3.14」就可以囉！不要再乘以 2 了。',
+            steps: [
+              { label: '第 1 步：題目給的直徑是多少公分？', ans: 20 },
+              { label: '第 2 步：直徑 20 × 3.14 ＝ 多少？', ans: 62.8 }
+            ]
+          },
+          {
+            prompt: '一個直徑 30 公分的圓形披薩盒，它的圓周長大約是多少公分？',
+            diagram: { type: 'circle_d', d: 30 },
+            options: ['30 × 3.14', '30 × 2 × 3.14', '15 × 15 × 3.14'],
+            correctIdx: 0,
+            answer: 94.2, unit: '公分',
+            fairyHint: '直徑已經是 30 公分了，圓周長只要「直徑 30 × 3.14」就好！',
+            steps: [
+              { label: '第 1 步：題目給的直徑是多少公分？', ans: 30 },
+              { label: '第 2 步：30 × 3.14 ＝ 多少？', ans: 94.2 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u6_b2', unit: 6, level: 'basic',
+        title: '摩天輪的半徑與周長',
+        diagram: { type: 'circle_r', r: 15 },
+        formulaHint: '圓周長 ＝ 半徑 × 2 × 3.14',
+        variants: [
+          {
+            prompt: '糖果樂園摩天輪的半徑是 15 公尺，轉一圈的圓周長大約是多少公尺？',
+            diagram: { type: 'circle_r', r: 15 },
+            options: ['15 × 2 × 3.14', '15 × 3.14', '15 × 15 × 3.14'],
+            correctIdx: 0,
+            answer: 94.2, unit: '公尺',
+            fairyHint: '題目給的是「半徑 15 公尺」，要先乘以 2 變成直徑（30 公尺），再乘以 3.14 喔！',
+            steps: [
+              { label: '第 1 步：半徑 15 公尺，直徑是多少公尺？（15 × 2）', ans: 30 },
+              { label: '第 2 步：直徑 30 × 3.14 ＝ 多少？', ans: 94.2 }
+            ]
+          },
+          {
+            prompt: '一座圓形噴水池的半徑是 25 公尺，繞水池走一圈大約是多少公尺？',
+            diagram: { type: 'circle_r', r: 25 },
+            options: ['25 × 2 × 3.14', '25 × 3.14', '25 × 25 × 3.14'],
+            correctIdx: 0,
+            answer: 157, unit: '公尺',
+            fairyHint: '半徑 25 公尺要先 × 2 變成直徑 50 公尺，再乘以 3.14！',
+            steps: [
+              { label: '第 1 步：直徑是多少公尺？（25 × 2）', ans: 50 },
+              { label: '第 2 步：50 × 3.14 ＝ 多少？', ans: 157 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u6_b3', unit: 6, level: 'basic',
+        title: '量樹幹周長反推直徑',
+        diagram: { type: 'circle_d', d: '?' },
+        formulaHint: '直徑 ＝ 圓周長 ÷ 3.14',
+        variants: [
+          {
+            prompt: '用皮尺量出老榕樹樹幹的圓周長大約是 157 公分，樹幹的直徑大約是多少公分？',
+            diagram: { type: 'circle_d', d: '?' },
+            options: ['157 ÷ 3.14', '157 × 3.14', '157 ÷ 3.14 ÷ 2'],
+            correctIdx: 0,
+            answer: 50, unit: '公分',
+            fairyHint: '已知圓周長要反推直徑，把圓周長「除以 3.14」就可以囉！',
+            steps: [
+              { label: '第 1 步：圓周長是 157，除以 3.14 等於多少？', ans: 50 }
+            ]
+          },
+          {
+            prompt: '一個圓形花圃的圓周長大約是 31.4 公尺，這個花圃的直徑大約是多少公尺？',
+            diagram: { type: 'circle_d', d: '?' },
+            options: ['31.4 ÷ 3.14', '31.4 × 3.14', '31.4 ÷ 2'],
+            correctIdx: 0,
+            answer: 10, unit: '公尺',
+            fairyHint: '已知圓周長 31.4，除以 3.14 就是直徑了！',
+            steps: [
+              { label: '第 1 步：31.4 ÷ 3.14 ＝ 多少？', ans: 10 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u6_b4', unit: 6, level: 'basic',
+        title: '1/4 扇形的周長（別忘記兩條半徑！）',
+        diagram: { type: 'sector_90', r: 10 },
+        formulaHint: '扇形周長 ＝ 弧長 ＋ 半徑 × 2',
+        variants: [
+          {
+            prompt: '一個半徑 10 公分的 1/4 圓扇形，它的周長大約是多少公分？',
+            diagram: { type: 'sector_90', r: 10 },
+            options: ['10 × 2 × 3.14 ÷ 4 ＋ 10 × 2', '10 × 2 × 3.14 ÷ 4', '10 × 10 × 3.14 ÷ 4'],
+            correctIdx: 0,
+            answer: 35.7, unit: '公分',
+            fairyHint: '螞蟻繞扇形走一圈，除了外面的「1/4 圓弧」，還要加上左邊和下面「兩條半徑（10 × 2）」喔！',
+            steps: [
+              { label: '第 1 步：先算 1/4 圓弧長（20 × 3.14 ÷ 4）是多少？', ans: 15.7 },
+              { label: '第 2 步：兩條半徑合起來是多少公分？（10 × 2）', ans: 20 },
+              { label: '第 3 步：弧長 15.7 ＋ 兩條半徑 20 ＝ 多少？', ans: 35.7 }
+            ]
+          },
+          {
+            prompt: '一個半徑 20 公分的 1/4 圓扇形，它的周長大約是多少公分？',
+            diagram: { type: 'sector_90', r: 20 },
+            options: ['20 × 2 × 3.14 ÷ 4 ＋ 20 × 2', '20 × 2 × 3.14 ÷ 4', '20 × 3.14 ÷ 4 ＋ 20'],
+            correctIdx: 0,
+            answer: 71.4, unit: '公分',
+            fairyHint: '扇形周長 ＝ 弧長 ＋ 兩條半徑！半徑 20，兩條半徑就是 40 公分。',
+            steps: [
+              { label: '第 1 步：1/4 圓弧長（40 × 3.14 ÷ 4）是多少？', ans: 31.4 },
+              { label: '第 2 步：弧長 31.4 ＋ 兩條半徑 40 ＝ 多少？', ans: 71.4 }
+            ]
+          }
+        ]
+      },
+
+      // ---------- 單元 6：進階 (4) ----------
+      {
+        id: 'u6_a1', unit: 6, level: 'adv',
+        title: '操場跑道外圍周長',
+        diagram: { type: 'track', straight: 50, d: 20 },
+        formulaHint: '跑道周長 ＝ 1 個整圓周長 ＋ 2 條直線',
+        variants: [
+          {
+            prompt: '糖果小學操場兩端是直徑 20 公尺的半圓，中間直線長 50 公尺，繞跑道最外圍走一圈大約是多少公尺？',
+            diagram: { type: 'track', straight: 50, d: 20 },
+            options: ['20 × 3.14 ＋ 50 × 2', '20 × 3.14 ＋ 50', '20 × 3.14 ＋ 50 × 2 ＋ 20 × 2'],
+            correctIdx: 0,
+            answer: 162.8, unit: '公尺',
+            fairyHint: '左右兩個半圓合起來剛好是「1 個直徑 20 的完整圓」，再加上上下兩條 50 公尺直線（中間虛線不算外圍喔）！',
+            steps: [
+              { label: '第 1 步：左右兩個半圓合起來的圓周長（20 × 3.14）是多少？', ans: 62.8 },
+              { label: '第 2 步：上下兩條直線加起來是多少？（50 × 2）', ans: 100 },
+              { label: '第 3 步：圓周長 62.8 ＋ 兩條直線 100 ＝ 多少？', ans: 162.8 }
+            ]
+          },
+          {
+            prompt: '公園慢跑道兩端是直徑 30 公尺的半圓，中間直線長 40 公尺，跑一圈大約是多少公尺？',
+            diagram: { type: 'track', straight: 40, d: 30 },
+            options: ['30 × 3.14 ＋ 40 × 2', '30 × 3.14 ＋ 40', '30 × 2 × 3.14 ＋ 40 × 2'],
+            correctIdx: 0,
+            answer: 174.2, unit: '公尺',
+            fairyHint: '左右兩半圓 ＝ 1 個直徑 30 的圓（30 × 3.14），再加上兩條 40 公尺直線！',
+            steps: [
+              { label: '第 1 步：整圓周長（30 × 3.14）是多少？', ans: 94.2 },
+              { label: '第 2 步：94.2 ＋ 兩條直線 80 ＝ 多少？', ans: 174.2 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u6_a2', unit: 6, level: 'adv',
+        title: '半圓拱橋形的外圍周長',
+        diagram: { type: 'arch_perim', bigD: 20, smallD: 10 },
+        formulaHint: '外圍周長 ＝ 大半圓弧 ＋ 小半圓弧 ＋ 兩段底座',
+        variants: [
+          {
+            prompt: '如圖的拱橋造型，外圈是大半圓（直徑 20 公分），內圈挖空小半圓（直徑 10 公分），這個圖形的周長大約是多少公分？',
+            diagram: { type: 'arch_perim', bigD: 20, smallD: 10 },
+            options: ['20 × 3.14 ÷ 2 ＋ 10 × 3.14 ÷ 2 ＋ 10', '20 × 3.14 ÷ 2 － 10 × 3.14 ÷ 2', '20 × 3.14 ÷ 2 ＋ 10 × 3.14 ÷ 2'],
+            correctIdx: 0,
+            answer: 57.1, unit: '公分',
+            fairyHint: '算「周長」時內圈凹進去的弧線也是外圍邊界，所以是「相加」！別忘了下面還有左右兩段共 10 公分的平底喔！',
+            steps: [
+              { label: '第 1 步：外圈大半圓弧長（20 × 3.14 ÷ 2）是多少？', ans: 31.4 },
+              { label: '第 2 步：內圈小半圓弧長（10 × 3.14 ÷ 2）是多少？', ans: 15.7 },
+              { label: '第 3 步：兩段弧長相加再加底座 10 公分（31.4 + 15.7 + 10）＝ 多少？', ans: 57.1 }
+            ]
+          },
+          {
+            prompt: '外圈大半圓直徑 40 公分、內圈小半圓直徑 20 公分的拱門圖形，外圍周長大約是多少公分？',
+            diagram: { type: 'arch_perim', bigD: 40, smallD: 20 },
+            options: ['40 × 3.14 ÷ 2 ＋ 20 × 3.14 ÷ 2 ＋ 20', '40 × 3.14 ÷ 2 － 20 × 3.14 ÷ 2 ＋ 20', '40 × 3.14 ＋ 20 × 3.14'],
+            correctIdx: 0,
+            answer: 114.2, unit: '公分',
+            fairyHint: '周長要把所有邊界線加起來：大半圓弧 ＋ 小半圓弧 ＋ 底座兩段（40 - 20 = 20）！',
+            steps: [
+              { label: '第 1 步：大半圓弧（40 × 3.14 ÷ 2）是多少？', ans: 62.8 },
+              { label: '第 2 步：小半圓弧（20 × 3.14 ÷ 2）是多少？', ans: 31.4 },
+              { label: '第 3 步：62.8 ＋ 31.4 ＋ 20 ＝ 多少？', ans: 114.2 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u6_a3', unit: 6, level: 'adv',
+        title: '車輪滾動前進距離',
+        diagram: { type: 'circle_d', d: 50 },
+        formulaHint: '前進距離 ＝ 1 圈圓周長 × 轉動圈數',
+        variants: [
+          {
+            prompt: '腳踏車輪子的直徑是 50 公分，往前滾動 20 圈後，一共前進了多少「公尺」？（注意單位換算！）',
+            diagram: { type: 'circle_d', d: 50 },
+            options: ['50 × 3.14 × 20 ÷ 100', '50 × 3.14 × 20', '25 × 25 × 3.14 × 20 ÷ 100'],
+            correctIdx: 0,
+            answer: 31.4, unit: '公尺',
+            fairyHint: '先算輪子轉 1 圈（50 × 3.14 = 157 公分），乘以 20 圈後是公分，最後要「÷ 100」換成公尺喔！',
+            steps: [
+              { label: '第 1 步：輪子轉 1 圈是多少公分？（50 × 3.14）', ans: 157 },
+              { label: '第 2 步：轉 20 圈一共是多少公分？（157 × 20）', ans: 3140 },
+              { label: '第 3 步：3140 公分換算成公尺（÷ 100）是多少？', ans: 31.4 }
+            ]
+          },
+          {
+            prompt: '推車輪子的直徑是 40 公分，向前滾動 50 圈，一共前進了多少「公尺」？',
+            diagram: { type: 'circle_d', d: 40 },
+            options: ['40 × 3.14 × 50 ÷ 100', '40 × 3.14 × 50', '40 × 2 × 3.14 × 50 ÷ 100'],
+            correctIdx: 0,
+            answer: 62.8, unit: '公尺',
+            fairyHint: '1 圈 40 × 3.14 ＝ 125.6 公分，乘以 50 圈再除以 100 換成公尺！',
+            steps: [
+              { label: '第 1 步：輪子 1 圈是多少公分？（40 × 3.14）', ans: 125.6 },
+              { label: '第 2 步：125.6 × 50 ÷ 100 ＝ 多少公尺？', ans: 62.8 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u6_a4', unit: 6, level: 'adv',
+        title: '正方形內切扇形殘缺周長',
+        diagram: { type: 'sq_cut_perim', s: 10 },
+        formulaHint: '鋪色周長 ＝ 1/4 圓弧 ＋ 2 條正方形邊長',
+        variants: [
+          {
+            prompt: '邊長 10 公分的正方形中，剪掉一個半徑 10 公分的 1/4 圓，剩下鋪色部分的周長大約是多少公分？',
+            diagram: { type: 'sq_cut_perim', s: 10 },
+            options: ['10 × 2 × 3.14 ÷ 4 ＋ 10 × 2', '10 × 10 － 10 × 10 × 3.14 ÷ 4', '10 × 4 － 10 × 2 × 3.14 ÷ 4'],
+            correctIdx: 0,
+            answer: 35.7, unit: '公分',
+            fairyHint: '算「周長」不是面積減法喔！把鋪色圖形的外圍一圈描出來：剛好是「1 條 1/4 圓弧」加上「2 條 10 公分邊長」！',
+            steps: [
+              { label: '第 1 步：中間那條 1/4 圓弧長（20 × 3.14 ÷ 4）是多少？', ans: 15.7 },
+              { label: '第 2 步：加上外圍兩條正方形邊長（15.7 ＋ 10 × 2）＝ 多少？', ans: 35.7 }
+            ]
+          },
+          {
+            prompt: '邊長 20 公分的正方形中，剪掉一個半徑 20 公分的 1/4 圓，剩下鋪色部分的周長大約是多少公分？',
+            diagram: { type: 'sq_cut_perim', s: 20 },
+            options: ['20 × 2 × 3.14 ÷ 4 ＋ 20 × 2', '20 × 20 － 20 × 20 × 3.14 ÷ 4', '20 × 4 ＋ 20 × 2 × 3.14 ÷ 4'],
+            correctIdx: 0,
+            answer: 71.4, unit: '公分',
+            fairyHint: '外圍一圈是由「1/4 圓弧」＋「兩條 20 公分直線」組成的！',
+            steps: [
+              { label: '第 1 步：1/4 圓弧長（40 × 3.14 ÷ 4）是多少？', ans: 31.4 },
+              { label: '第 2 步：31.4 ＋ 20 × 2 ＝ 多少？', ans: 71.4 }
+            ]
+          }
+        ]
+      },
+
+      // ---------- 單元 7：基礎 (4) ----------
+      {
+        id: 'u7_b1', unit: 7, level: 'basic',
+        title: '圓形草皮的面積',
+        diagram: { type: 'circle_r', r: 10 },
+        formulaHint: '圓面積 ＝ 半徑 × 半徑 × 3.14',
+        variants: [
+          {
+            prompt: '糖果公園有一塊半徑 10 公尺的圓形草皮，面積大約是多少平方公尺？',
+            diagram: { type: 'circle_r', r: 10 },
+            options: ['10 × 10 × 3.14', '10 × 2 × 3.14', '20 × 20 × 3.14'],
+            correctIdx: 0,
+            answer: 314, unit: '平方公尺',
+            fairyHint: '圓面積公式是「半徑 × 半徑 × 3.14」，千萬別把「半徑 × 半徑」算成「半徑 × 2」喔！',
+            steps: [
+              { label: '第 1 步：半徑 × 半徑（10 × 10）是多少？', ans: 100 },
+              { label: '第 2 步：100 × 3.14 ＝ 多少？', ans: 314 }
+            ]
+          },
+          {
+            prompt: '一個半徑 20 公分的圓形時鐘，鐘面的面積大約是多少平方公分？',
+            diagram: { type: 'circle_r', r: 20 },
+            options: ['20 × 20 × 3.14', '20 × 2 × 3.14', '40 × 3.14'],
+            correctIdx: 0,
+            answer: 1256, unit: '平方公分',
+            fairyHint: '半徑 20 公分，面積 ＝ 20 × 20 × 3.14！',
+            steps: [
+              { label: '第 1 步：20 × 20 是多少？', ans: 400 },
+              { label: '第 2 步：400 × 3.14 ＝ 多少？', ans: 1256 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u7_b2', unit: 7, level: 'basic',
+        title: '已知直徑求圓面積（先除以 2！）',
+        diagram: { type: 'circle_d', d: 12 },
+        formulaHint: '先算半徑 ＝ 直徑 ÷ 2，再算 半徑 × 半徑 × 3.14',
+        variants: [
+          {
+            prompt: '一個直徑 12 公分的圓形鬆餅，它的面積大約是多少平方公分？',
+            diagram: { type: 'circle_d', d: 12 },
+            options: ['(12 ÷ 2) × (12 ÷ 2) × 3.14', '12 × 12 × 3.14', '12 × 3.14'],
+            correctIdx: 0,
+            answer: 113.04, unit: '平方公分',
+            fairyHint: '題目給的是「直徑 12 公分」！算圓面積一定要先「12 ÷ 2 ＝ 6」算出半徑，再用 6 × 6 × 3.14！',
+            steps: [
+              { label: '第 1 步：直徑 12 公分，半徑是多少公分？（12 ÷ 2）', ans: 6 },
+              { label: '第 2 步：半徑 × 半徑（6 × 6）是多少？', ans: 36 },
+              { label: '第 3 步：36 × 3.14 ＝ 多少？', ans: 113.04 }
+            ]
+          },
+          {
+            prompt: '一個直徑 10 公尺的圓形溜冰場，面積大約是多少平方公尺？',
+            diagram: { type: 'circle_d', d: 10 },
+            options: ['(10 ÷ 2) × (10 ÷ 2) × 3.14', '10 × 10 × 3.14', '10 × 3.14'],
+            correctIdx: 0,
+            answer: 78.5, unit: '平方公尺',
+            fairyHint: '直徑 10 公尺，半徑只有 5 公尺！面積是 5 × 5 × 3.14。',
+            steps: [
+              { label: '第 1 步：半徑是多少公尺？（10 ÷ 2）', ans: 5 },
+              { label: '第 2 步：5 × 5 × 3.14 ＝ 多少？', ans: 78.5 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u7_b3', unit: 7, level: 'basic',
+        title: '120° 扇形的面積',
+        diagram: { type: 'sector_120', r: 6 },
+        formulaHint: '扇形面積 ＝ 圓面積 × (圓心角 ÷ 360)',
+        variants: [
+          {
+            prompt: '一個半徑 6 公分、圓心角 120° 的扇形，面積大約是多少平方公分？',
+            diagram: { type: 'sector_120', r: 6 },
+            options: ['6 × 6 × 3.14 × (120 ÷ 360)', '6 × 2 × 3.14 × (120 ÷ 360)', '6 × 6 × 3.14 × 120'],
+            correctIdx: 0,
+            answer: 37.68, unit: '平方公分',
+            fairyHint: '120° 佔整個圓（360°）的 120/360 ＝ 1/3！所以算出整圓面積後「÷ 3」就可以了。',
+            steps: [
+              { label: '第 1 步：整圓面積（6 × 6 × 3.14）是多少？', ans: 113.04 },
+              { label: '第 2 步：120° 是 1/3 圓，113.04 ÷ 3 ＝ 多少？', ans: 37.68 }
+            ]
+          },
+          {
+            prompt: '一個半徑 9 公分、圓心角 120° 的扇形，面積大約是多少平方公分？',
+            diagram: { type: 'sector_120', r: 9 },
+            options: ['9 × 9 × 3.14 × (120 ÷ 360)', '9 × 2 × 3.14 ÷ 3', '9 × 9 × 3.14 ÷ 4'],
+            correctIdx: 0,
+            answer: 84.78, unit: '平方公分',
+            fairyHint: '120° 就是 1/3 圓！先算 9 × 9 × 3.14，再除以 3。',
+            steps: [
+              { label: '第 1 步：整圓面積（9 × 9 × 3.14）是多少？', ans: 254.34 },
+              { label: '第 2 步：254.34 ÷ 3 ＝ 多少？', ans: 84.78 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u7_b4', unit: 7, level: 'basic',
+        title: '圓環步道的面積（大圓 − 小圓）',
+        diagram: { type: 'ring', bigR: 10, smallR: 6 },
+        formulaHint: '圓環面積 ＝ 大圓面積 − 小圓面積',
+        variants: [
+          {
+            prompt: '圓形水池半徑 6 公尺，外面鋪了一圈寬 4 公尺的石子步道（大圓半徑 10 公尺），步道的面積大約是多少平方公尺？',
+            diagram: { type: 'ring', bigR: 10, smallR: 6 },
+            options: ['10 × 10 × 3.14 － 6 × 6 × 3.14', '(10 － 6) × (10 － 6) × 3.14', '10 × 2 × 3.14 － 6 × 2 × 3.14'],
+            correctIdx: 0,
+            answer: 200.96, unit: '平方公尺',
+            fairyHint: '圓環面積不能直接用 (10－6) 平方喔！要用「大圓面積（10×10×3.14）」減掉「小圓面積（6×6×3.14）」，也可以先算 (100－36) × 3.14！',
+            steps: [
+              { label: '第 1 步：大圓半徑平方減小圓半徑平方（10×10 － 6×6）是多少？', ans: 64 },
+              { label: '第 2 步：64 × 3.14 ＝ 多少？', ans: 200.96 }
+            ]
+          },
+          {
+            prompt: '大圓半徑 8 公分、小圓半徑 5 公分的甜甜圈圓環，鋪色面積大約是多少平方公分？',
+            diagram: { type: 'ring', bigR: 8, smallR: 5 },
+            options: ['8 × 8 × 3.14 － 5 × 5 × 3.14', '(8 － 5) × (8 － 5) × 3.14', '8 × 8 － 5 × 5'],
+            correctIdx: 0,
+            answer: 122.46, unit: '平方公分',
+            fairyHint: '大圓減小圓：(8×8 － 5×5) × 3.14 ＝ 39 × 3.14！',
+            steps: [
+              { label: '第 1 步：8×8 － 5×5 是多少？', ans: 39 },
+              { label: '第 2 步：39 × 3.14 ＝ 多少？', ans: 122.46 }
+            ]
+          }
+        ]
+      },
+
+      // ---------- 單元 7：進階 (4) ----------
+      {
+        id: 'u7_a1', unit: 7, level: 'adv',
+        title: '風車四葉形（拼圖合體法）',
+        diagram: { type: 'windmill', r: 20 },
+        formulaHint: '4 個 1/4 圓 ＝ 1 個完整圓（半徑 × 半徑 × 3.14）',
+        variants: [
+          {
+            prompt: '如圖由 4 個半徑 20 公尺的 1/4 圓組成的風車造型，鋪色面積一共大約是多少平方公尺？',
+            diagram: { type: 'windmill', r: 20 },
+            options: ['20 × 20 × 3.14', '20 × 20 × 3.14 ÷ 4', '40 × 40 － 20 × 20 × 3.14'],
+            correctIdx: 0,
+            answer: 1256, unit: '平方公尺',
+            fairyHint: '這 4 片完全一樣的 1/4 圓扇形，剪下來拼在一起剛好是「1 個半徑 20 公尺的完整圓」喔！',
+            steps: [
+              { label: '第 1 步：4 個 1/4 圓合起來是幾個圓？', ans: 1 },
+              { label: '第 2 步：半徑 20 公尺的整圓面積（20 × 20 × 3.14）是多少？', ans: 1256 }
+            ]
+          },
+          {
+            prompt: '由 4 個半徑 10 公分的 1/4 圓組成的風車造型，鋪色面積大約是多少平方公分？',
+            diagram: { type: 'windmill', r: 10 },
+            options: ['10 × 10 × 3.14', '10 × 10 × 3.14 × 4', '20 × 20 × 3.14'],
+            correctIdx: 0,
+            answer: 314, unit: '平方公分',
+            fairyHint: '4 片 1/4 圓拼起來就是 1 個半徑 10 公分的整圓！',
+            steps: [
+              { label: '第 1 步：10 × 10 × 3.14 ＝ 多少？', ans: 314 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u7_a2', unit: 7, level: 'adv',
+        title: '勾玉割補形（剪貼搬家法）',
+        diagram: { type: 'magatama', s: 20 },
+        formulaHint: '把左邊凸出半圓補進下方凹洞 ＝ 邊長 20 的正方形',
+        variants: [
+          {
+            prompt: '觀察圖形的凹凸對稱性，這個「勾玉造型」的鋪色面積大約是多少平方公尺？',
+            diagram: { type: 'magatama', s: 20 },
+            options: ['20 × 20', '20 × 20 × 3.14 ÷ 2', '20 × 20 ＋ 10 × 10 × 3.14'],
+            correctIdx: 0,
+            answer: 400, unit: '平方公尺',
+            fairyHint: '把左邊凸出來的半圓剪下來，剛好可以補進下方挖空的半圓洞裡，變成一個完整的「20 × 20 正方形」，連 3.14 都不用算！',
+            steps: [
+              { label: '第 1 步：剪貼補齊後變成邊長多少的正方形？', ans: 20 },
+              { label: '第 2 步：20 × 20 ＝ 多少？', ans: 400 }
+            ]
+          },
+          {
+            prompt: '同樣是「勾玉割補造型」，若正方形邊長改為 30 公尺，鋪色面積是多少平方公尺？',
+            diagram: { type: 'magatama', s: 30 },
+            options: ['30 × 30', '30 × 30 × 3.14 ÷ 2', '15 × 15 × 3.14'],
+            correctIdx: 0,
+            answer: 900, unit: '平方公尺',
+            fairyHint: '凸出半圓補進凹洞後，就是一個邊長 30 的正方形（30 × 30）！',
+            steps: [
+              { label: '第 1 步：30 × 30 ＝ 多少？', ans: 900 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u7_a3', unit: 7, level: 'adv',
+        title: '小羊吃草（繩長未超過牆壁）',
+        diagram: { type: 'sheep_20' },
+        formulaHint: '被長方形倉庫擋住 90°，可吃草範圍 ＝ 3/4 個圓',
+        variants: [
+          {
+            prompt: '在長 40 公尺、寬 20 公尺的長方形倉庫角落拴一隻羊，繩長 20 公尺，羊最多能吃到草的面積大約是多少平方公尺？',
+            diagram: { type: 'sheep_20' },
+            options: ['20 × 20 × 3.14 × 3 ÷ 4', '20 × 20 × 3.14', '20 × 20 × 3.14 ÷ 4'],
+            correctIdx: 0,
+            answer: 942, unit: '平方公尺',
+            fairyHint: '倉庫牆角佔掉 1/4 圓，所以小羊在倉庫外面可以繞出「3/4 個圓」（半徑 20 公尺）！',
+            steps: [
+              { label: '第 1 步：半徑 20 公尺的整圓面積（20 × 20 × 3.14）是多少？', ans: 1256 },
+              { label: '第 2 步：乘以 3 再除以 4（1256 × 3 ÷ 4）＝ 多少？', ans: 942 }
+            ]
+          },
+          {
+            prompt: '倉庫角落拴一隻牛，繩長 10 公尺（未超過牆壁），牛最多能吃到草的面積大約是多少平方公尺？',
+            diagram: { type: 'sheep_20' },
+            options: ['10 × 10 × 3.14 × 3 ÷ 4', '10 × 10 × 3.14', '10 × 10 × 3.14 ÷ 2'],
+            correctIdx: 0,
+            answer: 235.5, unit: '平方公尺',
+            fairyHint: '繩長 10 公尺繞出 3/4 個圓：10 × 10 × 3.14 × 3 ÷ 4！',
+            steps: [
+              { label: '第 1 步：整圓面積（10 × 10 × 3.14）是多少？', ans: 314 },
+              { label: '第 2 步：314 × 3 ÷ 4 ＝ 多少？', ans: 235.5 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u7_a4', unit: 7, level: 'adv',
+        title: '小羊吃草大魔王（繩長 30m 繞過牆角折彎！）',
+        diagram: { type: 'sheep_30' },
+        formulaHint: '總面積 ＝ 藍色 3/4 圓（r=30）＋ 粉紅轉角 1/4 圓（r=10）',
+        variants: [
+          {
+            prompt: '接續上題（倉庫長 40m、寬 20m），若繩子加長到 30 公尺，小羊轉過倉庫牆角後最多能吃到多少平方公尺的草？',
+            diagram: { type: 'sheep_30' },
+            options: ['30 × 30 × 3.14 × 3 ÷ 4 ＋ 10 × 10 × 3.14 ÷ 4', '30 × 30 × 3.14 × 3 ÷ 4', '30 × 30 × 3.14 × 3 ÷ 4 ＋ 20 × 20 × 3.14 ÷ 4'],
+            correctIdx: 0,
+            answer: 2198, unit: '平方公尺',
+            fairyHint: '繩長 30m 先掃出「半徑 30 的 3/4 圓」，遇到寬 20m 的牆角後，還剩 30－20＝10 公尺，會再掃出「半徑 10 的 1/4 圓」喔！',
+            steps: [
+              { label: '第 1 步：先算藍色大扇形（30 × 30 × 3.14 × 3 ÷ 4）是多少？', ans: 2119.5 },
+              { label: '第 2 步：轉角多出的繩子半徑（30 － 20）是多少公尺？', ans: 10 },
+              { label: '第 3 步：粉紅小扇形（10 × 10 × 3.14 ÷ 4）是多少？', ans: 78.5 },
+              { label: '第 4 步：兩塊相加（2119.5 ＋ 78.5）＝ 多少？', ans: 2198 }
+            ]
+          },
+          {
+            prompt: '倉庫長 40m、寬 20m，若繩子長 24 公尺，小羊最多能吃到多少平方公尺的草？',
+            diagram: { type: 'sheep_30' },
+            options: ['24 × 24 × 3.14 × 3 ÷ 4 ＋ 4 × 4 × 3.14 ÷ 4', '24 × 24 × 3.14 × 3 ÷ 4', '24 × 24 × 3.14 × 3 ÷ 4 ＋ 20 × 20 × 3.14 ÷ 4'],
+            correctIdx: 0,
+            answer: 1368.4, unit: '平方公尺',
+            fairyHint: '大扇形半徑 24（3/4 圓），轉角多出 24－20＝4 公尺（1/4 圓）！',
+            steps: [
+              { label: '第 1 步：大扇形（24 × 24 × 3.14 × 3 ÷ 4）是多少？', ans: 1356.48 },
+              { label: '第 2 步：小扇形（4 × 4 × 3.14 ÷ 4）是多少？', ans: 12.56 },
+              { label: '第 3 步：1356.48 ＋ 12.56 ＝ 多少？（提示：檢查小數點喔，1369.04）', ans: 1369.04 }
+            ]
+          }
+        ]
+      },
+
+      // ---------- 單元 8：基礎 (4) ----------
+      {
+        id: 'u8_b1', unit: 8, level: 'basic',
+        title: '求速率（距離 ÷ 時間）',
+        diagram: { type: 'speed_tri', highlight: 'S' },
+        formulaHint: '速率 ＝ 距離 ÷ 時間',
+        variants: [
+          {
+            prompt: '高鐵列車 2 小時行駛了 560 公里，高鐵的平均時速是多少公里？',
+            diagram: { type: 'speed_tri', highlight: 'S' },
+            options: ['560 ÷ 2', '560 × 2', '2 ÷ 560'],
+            correctIdx: 0,
+            answer: 280, unit: '公里/時',
+            fairyHint: '「時速」就是 1 小時走幾公里，把總距離 560 除以 2 小時即可！',
+            steps: [
+              { label: '第 1 步：560 ÷ 2 ＝ 多少？', ans: 280 }
+            ]
+          },
+          {
+            prompt: '選手跑 400 公尺花了 50 秒，他的平均秒速是多少公尺？',
+            diagram: { type: 'speed_tri', highlight: 'S' },
+            options: ['400 ÷ 50', '400 × 50', '50 ÷ 400'],
+            correctIdx: 0,
+            answer: 8, unit: '公尺/秒',
+            fairyHint: '秒速 ＝ 距離 400 公尺 ÷ 時間 50 秒！',
+            steps: [
+              { label: '第 1 步：400 ÷ 50 ＝ 多少？', ans: 8 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u8_b2', unit: 8, level: 'basic',
+        title: '求距離（速率 × 時間）',
+        diagram: { type: 'speed_tri', highlight: 'D' },
+        formulaHint: '距離 ＝ 速率 × 時間',
+        variants: [
+          {
+            prompt: '小美騎腳踏車的分速是 240 公尺，騎了 15 分鐘，一共騎了多少「公里」？',
+            diagram: { type: 'speed_tri', highlight: 'D' },
+            options: ['240 × 15 ÷ 1000', '240 × 15', '240 ÷ 15'],
+            correctIdx: 0,
+            answer: 3.6, unit: '公里',
+            fairyHint: '先算「240 × 15 ＝ 3600 公尺」，題目問「公里」，記得除以 1000 喔！',
+            steps: [
+              { label: '第 1 步：240 × 15 一共是多少公尺？', ans: 3600 },
+              { label: '第 2 步：3600 公尺換成公里（÷ 1000）是多少？', ans: 3.6 }
+            ]
+          },
+          {
+            prompt: '汽車時速 75 公里，行駛 4 小時共走了多少公里？',
+            diagram: { type: 'speed_tri', highlight: 'D' },
+            options: ['75 × 4', '75 ÷ 4', '75 ＋ 4'],
+            correctIdx: 0,
+            answer: 300, unit: '公里',
+            fairyHint: '距離 ＝ 時速 75 × 4 小時！',
+            steps: [
+              { label: '第 1 步：75 × 4 ＝ 多少？', ans: 300 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u8_b3', unit: 8, level: 'basic',
+        title: '求時間（距離 ÷ 速率）',
+        diagram: { type: 'speed_tri', highlight: 'T' },
+        formulaHint: '時間 ＝ 距離 ÷ 速率',
+        variants: [
+          {
+            prompt: '從家裡到糖果島距離 180 公里，爸爸開車時速 60 公里，需要開幾小時才能到達？',
+            diagram: { type: 'speed_tri', highlight: 'T' },
+            options: ['180 ÷ 60', '180 × 60', '60 ÷ 180'],
+            correctIdx: 0,
+            answer: 3, unit: '小時',
+            fairyHint: '時間 ＝ 總距離 180 ÷ 時速 60！',
+            steps: [
+              { label: '第 1 步：180 ÷ 60 ＝ 多少？', ans: 3 }
+            ]
+          },
+          {
+            prompt: '步道長 900 公尺，爺爺散步分速 45 公尺，走完全程需要幾分鐘？',
+            diagram: { type: 'speed_tri', highlight: 'T' },
+            options: ['900 ÷ 45', '900 × 45', '45 ÷ 900'],
+            correctIdx: 0,
+            answer: 20, unit: '分鐘',
+            fairyHint: '時間 ＝ 距離 900 ÷ 分速 45！',
+            steps: [
+              { label: '第 1 步：900 ÷ 45 ＝ 多少？', ans: 20 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u8_b4', unit: 8, level: 'basic',
+        title: '秒速、分速、時速換算',
+        diagram: { type: 'speed_conv' },
+        formulaHint: '秒速 × 60 ＝ 分速；分速 × 60 ＝ 時速',
+        variants: [
+          {
+            prompt: '獵豹奔跑的秒速是 25 公尺，換算成分速是多少公尺？',
+            diagram: { type: 'speed_conv' },
+            options: ['25 × 60', '25 ÷ 60', '25 × 1000'],
+            correctIdx: 0,
+            answer: 1500, unit: '公尺/分',
+            fairyHint: '1 分鐘有 60 秒，1 秒跑 25 公尺，1 分鐘就能跑 25 × 60 公尺！',
+            steps: [
+              { label: '第 1 步：25 × 60 ＝ 多少？', ans: 1500 }
+            ]
+          },
+          {
+            prompt: '聲音在空氣中的秒速約 340 公尺，換算成分速是多少公尺？',
+            diagram: { type: 'speed_conv' },
+            options: ['340 × 60', '340 ÷ 60', '340 × 3600'],
+            correctIdx: 0,
+            answer: 20400, unit: '公尺/分',
+            fairyHint: '秒速換分速要乘以 60！',
+            steps: [
+              { label: '第 1 步：340 × 60 ＝ 多少？', ans: 20400 }
+            ]
+          }
+        ]
+      },
+
+      // ---------- 單元 8：進階 (4) ----------
+      {
+        id: 'u8_a1', unit: 8, level: 'adv',
+        title: '往返平均速率（陷阱題！）',
+        diagram: { type: 'round_trip', dist: 120 },
+        formulaHint: '平均速率 ＝ 總距離 ÷ 總時間（不能直接把兩個速率相加除以 2！）',
+        variants: [
+          {
+            prompt: '登山步道長 120 公尺，上山分速 30 公尺，下山原路折返分速 60 公尺，來回一趟的平均分速是多少公尺？',
+            diagram: { type: 'round_trip', dist: 120 },
+            options: ['(120 × 2) ÷ (120 ÷ 30 ＋ 120 ÷ 60)', '(30 ＋ 60) ÷ 2', '120 ÷ (30 ＋ 60)'],
+            correctIdx: 0,
+            answer: 40, unit: '公尺/分',
+            fairyHint: '大陷阱！平均速率絕對不是 (30＋60)÷2 ＝ 45！要先算「來回總距離 240 公尺」除以「上山時間 4 分＋下山時間 2 分 ＝ 6 分鐘」！',
+            steps: [
+              { label: '第 1 步：上山花幾分鐘？（120 ÷ 30）', ans: 4 },
+              { label: '第 2 步：下山花幾分鐘？（120 ÷ 60）', ans: 2 },
+              { label: '第 3 步：來回總距離 240 ÷ 總時間 6 分鐘 ＝ 多少？', ans: 40 }
+            ]
+          },
+          {
+            prompt: '兩鎮相距 60 公里，去程時速 30 公里，回程時速 20 公里，往返平均時速是多少公里？',
+            diagram: { type: 'round_trip', dist: 60 },
+            options: ['(60 × 2) ÷ (60 ÷ 30 ＋ 60 ÷ 20)', '(30 ＋ 20) ÷ 2', '60 ÷ 5'],
+            correctIdx: 0,
+            answer: 24, unit: '公里/時',
+            fairyHint: '總距離 120 公里 ÷ (去程 2 小時 ＋ 回程 3 小時 ＝ 5 小時) ＝ 24！',
+            steps: [
+              { label: '第 1 步：去程 60÷30=2 小時，回程 60÷20=3 小時，總時間幾小時？', ans: 5 },
+              { label: '第 2 步：總距離 120 ÷ 5 ＝ 多少？', ans: 24 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u8_a2', unit: 8, level: 'adv',
+        title: '相向而行相遇問題',
+        diagram: { type: 'meet', dist: 900, v1: 80, v2: 70 },
+        formulaHint: '相遇時間 ＝ 總距離 ÷ 兩人速率和',
+        variants: [
+          {
+            prompt: '甲、乙兩人相距 900 公尺，同時相向而行，甲分速 80 公尺、乙分速 70 公尺，幾分鐘後兩人會相遇？',
+            diagram: { type: 'meet', dist: 900, v1: 80, v2: 70 },
+            options: ['900 ÷ (80 ＋ 70)', '900 ÷ (80 － 70)', '900 × (80 ＋ 70)'],
+            correctIdx: 0,
+            answer: 6, unit: '分鐘',
+            fairyHint: '兩人面對面走，每分鐘會一起縮短「80 ＋ 70 ＝ 150 公尺」的距離，所以用 900 ÷ 150！',
+            steps: [
+              { label: '第 1 步：兩人 1 分鐘共走多少公尺？（80 ＋ 70）', ans: 150 },
+              { label: '第 2 步：900 ÷ 150 ＝ 多少分鐘？', ans: 6 }
+            ]
+          },
+          {
+            prompt: '兩車相距 450 公里同時相向開出，A 車時速 85 公里、B 車時速 65 公里，幾小時後會相遇？',
+            diagram: { type: 'meet', dist: 450, v1: 85, v2: 65 },
+            options: ['450 ÷ (85 ＋ 65)', '450 ÷ (85 － 65)', '450 ÷ 85'],
+            correctIdx: 0,
+            answer: 3, unit: '小時',
+            fairyHint: '速率和 ＝ 85 ＋ 65 ＝ 150，450 ÷ 150 ＝ 3 小時！',
+            steps: [
+              { label: '第 1 步：兩車速率和（85 ＋ 65）是多少？', ans: 150 },
+              { label: '第 2 步：450 ÷ 150 ＝ 多少？', ans: 3 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u8_a3', unit: 8, level: 'adv',
+        title: '同向追趕問題',
+        diagram: { type: 'chase', gap: 300, v1: 110, v2: 60 },
+        formulaHint: '追上時間 ＝ 相距距離 ÷ 兩人速率差',
+        variants: [
+          {
+            prompt: '弟弟先走 300 公尺後，哥哥才從後面追趕，弟弟分速 60 公尺、哥哥分速 110 公尺，哥哥幾分鐘可以追上弟弟？',
+            diagram: { type: 'chase', gap: 300, v1: 110, v2: 60 },
+            options: ['300 ÷ (110 － 60)', '300 ÷ (110 ＋ 60)', '300 ÷ 110'],
+            correctIdx: 0,
+            answer: 6, unit: '分鐘',
+            fairyHint: '同方向追趕時，哥哥每分鐘只能比弟弟多走「110 － 60 ＝ 50 公尺」，所以要追 300 ÷ 50 分鐘！',
+            steps: [
+              { label: '第 1 步：哥哥每分鐘比弟弟多走幾公尺？（110 － 60）', ans: 50 },
+              { label: '第 2 步：300 ÷ 50 ＝ 多少分鐘？', ans: 6 }
+            ]
+          },
+          {
+            prompt: '慢車在快車前方 80 公里，慢車時速 50 公里、快車時速 90 公里，快車幾小時能追上慢車？',
+            diagram: { type: 'chase', gap: 80, v1: 90, v2: 50 },
+            options: ['80 ÷ (90 － 50)', '80 ÷ (90 ＋ 50)', '80 ÷ 40 × 2'],
+            correctIdx: 0,
+            answer: 2, unit: '小時',
+            fairyHint: '速率差 ＝ 90 － 50 ＝ 40 公里/時，80 ÷ 40 ＝ 2 小時！',
+            steps: [
+              { label: '第 1 步：速率差（90 － 50）是多少？', ans: 40 },
+              { label: '第 2 步：80 ÷ 40 ＝ 多少？', ans: 2 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u8_a4', unit: 8, level: 'adv',
+        title: '流水船速問題',
+        diagram: { type: 'river', boat: 18, flow: 4 },
+        formulaHint: '順流船速 ＝ 靜水船速 ＋ 水流速',
+        variants: [
+          {
+            prompt: '一艘船在靜水中的時速是 18 公里，水流時速是 4 公里，這艘船「順流」行駛 3 小時，一共走了多少公里？',
+            diagram: { type: 'river', boat: 18, flow: 4 },
+            options: ['(18 ＋ 4) × 3', '(18 － 4) × 3', '18 × 3 ＋ 4'],
+            correctIdx: 0,
+            answer: 66, unit: '公里',
+            fairyHint: '順流時水流會推著船往前跑，所以順流時速是「18 ＋ 4 ＝ 22 公里」，再乘以 3 小時！',
+            steps: [
+              { label: '第 1 步：順流時速是多少公里？（18 ＋ 4）', ans: 22 },
+              { label: '第 2 步：22 × 3 ＝ 多少公里？', ans: 66 }
+            ]
+          },
+          {
+            prompt: '靜水船速 20 公里/時、水流速 5 公里/時，若「逆流」行駛 60 公里需要幾小時？',
+            diagram: { type: 'river', boat: 20, flow: 5 },
+            options: ['60 ÷ (20 － 5)', '60 ÷ (20 ＋ 5)', '60 ÷ 20'],
+            correctIdx: 0,
+            answer: 4, unit: '小時',
+            fairyHint: '逆流時水流會擋住船，逆流時速是「20 － 5 ＝ 15 公里」，60 ÷ 15 ＝ 4 小時！',
+            steps: [
+              { label: '第 1 步：逆流時速（20 － 5）是多少？', ans: 15 },
+              { label: '第 2 步：60 ÷ 15 ＝ 多少？', ans: 4 }
+            ]
+          }
+        ]
+      },
+
+      // ---------- 單元 9：基礎 (4) ----------
+      {
+        id: 'u9_b1', unit: 9, level: 'basic',
+        title: '放大圖的對應角（陷阱題！）',
+        diagram: { type: 'scale_angle', angle: 50, factor: 3 },
+        formulaHint: '放大或縮小圖：對應邊成比例，但「對應角大小完全不變」！',
+        variants: [
+          {
+            prompt: '把一個角 50° 的三角形畫成「3 倍放大圖」，放大後的對應角是多少度？',
+            diagram: { type: 'scale_angle', angle: 50, factor: 3 },
+            options: ['50（角度不變）', '50 × 3', '50 ÷ 3'],
+            correctIdx: 0,
+            answer: 50, unit: '度',
+            fairyHint: '圖形放大 3 倍時，邊長變 3 倍，但「形狀不變」，所以角度永遠保持 50 度，千萬不要乘以 3 喔！',
+            steps: [
+              { label: '第 1 步：放大圖的對應角會變大嗎？（不會，請輸入原本的角度）', ans: 50 }
+            ]
+          },
+          {
+            prompt: '把一個直角三角形（90°）畫成「1/2 倍縮小圖」，原本的 90° 直角縮小後變成幾度？',
+            diagram: { type: 'scale_angle', angle: 90, factor: 0.5 },
+            options: ['90（角度不變）', '90 ÷ 2', '90 × 2'],
+            correctIdx: 0,
+            answer: 90, unit: '度',
+            fairyHint: '縮小圖的對應角一樣不會變小，還是 90 度！',
+            steps: [
+              { label: '第 1 步：請輸入對應角的度數', ans: 90 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u9_b2', unit: 9, level: 'basic',
+        title: '計算放大／縮小倍率',
+        diagram: { type: 'scale_side', orig: 4, scaled: 12 },
+        formulaHint: '倍率 ＝ 後來圖形的邊長 ÷ 原本圖形的邊長',
+        variants: [
+          {
+            prompt: '甲長方形的長是 4 公分，乙長方形是甲的放大圖，長是 12 公分，乙是甲的幾倍放大圖？',
+            diagram: { type: 'scale_side', orig: 4, scaled: 12 },
+            options: ['12 ÷ 4', '12 － 4', '4 ÷ 12'],
+            correctIdx: 0,
+            answer: 3, unit: '倍',
+            fairyHint: '從 4 公分放大成 12 公分，用「12 ÷ 4 ＝ 3 倍」！',
+            steps: [
+              { label: '第 1 步：12 ÷ 4 ＝ 多少倍？', ans: 3 }
+            ]
+          },
+          {
+            prompt: '原圖邊長 15 公分，縮小後的對應邊長是 5 公分，縮圖是原圖的幾分之幾？（請填小數或用 15÷5=3 算倍數，這裡問原圖是縮圖的幾倍）',
+            diagram: { type: 'scale_side', orig: 5, scaled: 15 },
+            options: ['15 ÷ 5', '15 － 5', '5 ÷ 15'],
+            correctIdx: 0,
+            answer: 3, unit: '倍',
+            fairyHint: '15 ÷ 5 ＝ 3 倍！',
+            steps: [
+              { label: '第 1 步：15 ÷ 5 ＝ 多少？', ans: 3 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u9_b3', unit: 9, level: 'basic',
+        title: '比例尺：圖上距離求實際距離',
+        diagram: { type: 'map_bar', cm: 4, ratio: 5000 },
+        formulaHint: '實際距離 ＝ 圖上距離 × 比例尺分母（記得公分換公尺 ÷ 100）',
+        variants: [
+          {
+            prompt: '在比例尺 1：5000 的地圖上，兩地距離 4 公分，實際距離是多少「公尺」？',
+            diagram: { type: 'map_bar', cm: 4, ratio: 5000 },
+            options: ['4 × 5000 ÷ 100', '4 × 5000', '5000 ÷ 4'],
+            correctIdx: 0,
+            answer: 200, unit: '公尺',
+            fairyHint: '1：5000 代表圖上 1 公分 ＝ 實際 5000 公分（去掉兩個 0 就是 50 公尺），4 公分就是 4 × 50 ＝ 200 公尺！',
+            steps: [
+              { label: '第 1 步：4 × 5000 是多少公分？', ans: 20000 },
+              { label: '第 2 步：20000 公分換成公尺（÷ 100）是多少？', ans: 200 }
+            ]
+          },
+          {
+            prompt: '在比例尺 1：2000 的地圖上，步道長 6 公分，實際長多少「公尺」？',
+            diagram: { type: 'map_bar', cm: 6, ratio: 2000 },
+            options: ['6 × 2000 ÷ 100', '6 × 2000', '2000 ÷ 6'],
+            correctIdx: 0,
+            answer: 120, unit: '公尺',
+            fairyHint: '6 × 2000 ＝ 12000 公分，除以 100 換成 120 公尺！',
+            steps: [
+              { label: '第 1 步：6 × 2000 ÷ 100 ＝ 多少公尺？', ans: 120 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u9_b4', unit: 9, level: 'basic',
+        title: '比例尺：實際距離求圖上距離',
+        diagram: { type: 'map_bar', cm: '?', ratio: 10000 },
+        formulaHint: '圖上距離 ＝ 實際距離（換成公分）÷ 比例尺分母',
+        variants: [
+          {
+            prompt: '實際距離 300 公尺的街道，畫在比例尺 1：10000 的地圖上，圖上長度是多少公分？',
+            diagram: { type: 'map_bar', cm: '?', ratio: 10000 },
+            options: ['300 × 100 ÷ 10000', '300 ÷ 10000', '300 × 10000'],
+            correctIdx: 0,
+            answer: 3, unit: '公分',
+            fairyHint: '先把 300 公尺「× 100」變成 30000 公分，再除以 10000 ＝ 3 公分！',
+            steps: [
+              { label: '第 1 步：300 公尺換成公分（× 100）是多少？', ans: 30000 },
+              { label: '第 2 步：30000 ÷ 10000 ＝ 多少公分？', ans: 3 }
+            ]
+          },
+          {
+            prompt: '實際長 500 公尺的橋樑，畫在比例尺 1：10000 的地圖上，圖上長多少公分？',
+            diagram: { type: 'map_bar', cm: '?', ratio: 10000 },
+            options: ['500 × 100 ÷ 10000', '500 ÷ 100', '500 × 100'],
+            correctIdx: 0,
+            answer: 5, unit: '公分',
+            fairyHint: '500 公尺 ＝ 50000 公分，除以 10000 ＝ 5 公分！',
+            steps: [
+              { label: '第 1 步：50000 ÷ 10000 ＝ 多少公分？', ans: 5 }
+            ]
+          }
+        ]
+      },
+
+      // ---------- 單元 9：進階 (4) ----------
+      {
+        id: 'u9_a1', unit: 9, level: 'adv',
+        title: '放大圖的面積倍率（平方倍！）',
+        diagram: { type: 'scale_area', factor: 3 },
+        formulaHint: '邊長變 N 倍，面積會變成「N × N 倍」！',
+        variants: [
+          {
+            prompt: '一個面積 12 平方公分的三角形，畫成「3 倍放大圖」後，放大圖的面積是多少平方公分？',
+            diagram: { type: 'scale_area', factor: 3 },
+            options: ['12 × (3 × 3)', '12 × 3', '12 ÷ 3'],
+            correctIdx: 0,
+            answer: 108, unit: '平方公分',
+            fairyHint: '邊長變 3 倍，面積會變成「3 × 3 ＝ 9 倍」喔！所以是 12 × 9 ＝ 108 平方公分！',
+            steps: [
+              { label: '第 1 步：邊長變 3 倍，面積變成幾倍？（3 × 3）', ans: 9 },
+              { label: '第 2 步：12 × 9 ＝ 多少平方公分？', ans: 108 }
+            ]
+          },
+          {
+            prompt: '一個面積 20 平方公分的平行四邊形，畫成「2 倍放大圖」後，面積是多少平方公分？',
+            diagram: { type: 'scale_area', factor: 2 },
+            options: ['20 × (2 × 2)', '20 × 2', '20 ＋ 4'],
+            correctIdx: 0,
+            answer: 80, unit: '平方公分',
+            fairyHint: '邊長變 2 倍，面積變 2 × 2 ＝ 4 倍，20 × 4 ＝ 80！',
+            steps: [
+              { label: '第 1 步：20 × 4 ＝ 多少？', ans: 80 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u9_a2', unit: 9, level: 'adv',
+        title: '線段比例尺推算',
+        diagram: { type: 'line_scale', unitKm: 5, cm: 4 },
+        formulaHint: '看清楚線段比例尺「1 公分」代表實際多少公里',
+        variants: [
+          {
+            prompt: '地圖上的線段比例尺顯示「圖上 1 公分 ＝ 實際 5 公里」，若甲、乙兩城在圖上相距 4.5 公分，實際距離是多少公里？',
+            diagram: { type: 'line_scale', unitKm: 5, cm: 4.5 },
+            options: ['5 × 4.5', '4.5 ÷ 5', '5 × 4.5 × 100'],
+            correctIdx: 0,
+            answer: 22.5, unit: '公里',
+            fairyHint: '題目已經直接給你「1 公分 ＝ 5 公里」了，直接 5 × 4.5 ＝ 22.5 公里！',
+            steps: [
+              { label: '第 1 步：5 × 4.5 ＝ 多少？', ans: 22.5 }
+            ]
+          },
+          {
+            prompt: '線段比例尺顯示「1 公分 ＝ 8 公里」，圖上距離 3.5 公分，實際距離是多少公里？',
+            diagram: { type: 'line_scale', unitKm: 8, cm: 3.5 },
+            options: ['8 × 3.5', '8 ÷ 3.5', '8 ＋ 3.5'],
+            correctIdx: 0,
+            answer: 28, unit: '公里',
+            fairyHint: '8 × 3.5 ＝ 28 公里！',
+            steps: [
+              { label: '第 1 步：8 × 3.5 ＝ 多少？', ans: 28 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u9_a3', unit: 9, level: 'adv',
+        title: '反求比例尺分母（單位先統一！）',
+        diagram: { type: 'map_bar', cm: 5, ratio: '?' },
+        formulaHint: '比例尺 ＝ 圖上公分數 ： 實際公分數（先統一成公分再約分）',
+        variants: [
+          {
+            prompt: '實際距離 2 公里的公路，在地圖上長 5 公分，這張地圖的比例尺是 1：( ？ )，請問括號裡要填多少？',
+            diagram: { type: 'map_bar', cm: 5, ratio: '?' },
+            options: ['2 × 100000 ÷ 5', '2 × 1000 ÷ 5', '5 ÷ 2'],
+            correctIdx: 0,
+            answer: 40000, unit: '',
+            fairyHint: '1 公里 ＝ 1000 公尺 ＝ 100000 公分（5 個 0）！先把 2 公里變成 200000 公分，再除以 5 公分 ＝ 40000！',
+            steps: [
+              { label: '第 1 步：2 公里換成公分是多少？（2 × 100000）', ans: 200000 },
+              { label: '第 2 步：200000 ÷ 5 ＝ 多少？', ans: 40000 }
+            ]
+          },
+          {
+            prompt: '實際長 1.5 公里的隧道，在地圖上長 3 公分，比例尺為 1：( ？ )，請問括號裡是多少？',
+            diagram: { type: 'map_bar', cm: 3, ratio: '?' },
+            options: ['1.5 × 100000 ÷ 3', '1.5 × 1000 ÷ 3', '1500 ÷ 3'],
+            correctIdx: 0,
+            answer: 50000, unit: '',
+            fairyHint: '1.5 公里 ＝ 150000 公分，150000 ÷ 3 ＝ 50000！',
+            steps: [
+              { label: '第 1 步：1.5 公里換成公分是多少？', ans: 150000 },
+              { label: '第 2 步：150000 ÷ 3 ＝ 多少？', ans: 50000 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u9_a4', unit: 9, level: 'adv',
+        title: '比例尺與速率綜合挑戰',
+        diagram: { type: 'map_bar', cm: 6, ratio: 50000 },
+        formulaHint: '先用比例尺算出實際公里數，再除以時間求時速',
+        variants: [
+          {
+            prompt: '在比例尺 1：50000 的地圖上，兩鎮相距 12 公分，爸爸開車花了 0.2 小時走完，平均時速是多少公里？',
+            diagram: { type: 'map_bar', cm: 12, ratio: 50000 },
+            options: ['(12 × 50000 ÷ 100000) ÷ 0.2', '12 × 50000 ÷ 0.2', '(12 × 50000 ÷ 100) ÷ 0.2'],
+            correctIdx: 0,
+            answer: 30, unit: '公里/時',
+            fairyHint: '12 × 50000 ＝ 600000 公分 ＝ 6 公里，再除以 0.2 小時 ＝ 時速 30 公里！',
+            steps: [
+              { label: '第 1 步：實際距離是多少公分？（12 × 50000）', ans: 600000 },
+              { label: '第 2 步：600000 公分換成公里（÷ 100000）是多少？', ans: 6 },
+              { label: '第 3 步：6 公里 ÷ 0.2 小時 ＝ 時速多少？', ans: 30 }
+            ]
+          },
+          {
+            prompt: '在比例尺 1：25000 的地圖上，步道長 8 公分，小明步行花了 0.5 小時走完，平均時速是多少公里？',
+            diagram: { type: 'map_bar', cm: 8, ratio: 25000 },
+            options: ['(8 × 25000 ÷ 100000) ÷ 0.5', '8 × 25000 ÷ 0.5', '8 ÷ 0.5'],
+            correctIdx: 0,
+            answer: 4, unit: '公里/時',
+            fairyHint: '8 × 25000 ＝ 200000 公分 ＝ 2 公里，2 ÷ 0.5 ＝ 時速 4 公里！',
+            steps: [
+              { label: '第 1 步：實際距離換成公里是多少？', ans: 2 },
+              { label: '第 2 步：2 ÷ 0.5 ＝ 多少？', ans: 4 }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // ==================== 3. SVG 圖形渲染元件 ====================
+    const SvgLabel = ({ x, y, text, color = '#1E293B', strokeColor = '#FFFFFF', size = 14 }) => (
+      <g>
+        <text x={x} y={y} textAnchor="middle" dominantBaseline="middle"
+          fontSize={size} fontWeight="900" stroke={strokeColor} strokeWidth="4" strokeLinejoin="round">
+          {text}
+        </text>
+        <text x={x} y={y} textAnchor="middle" dominantBaseline="middle"
+          fontSize={size} fontWeight="900" fill={color}>
+          {text}
+        </text>
+      </g>
+    );
+
+    const QuestionDiagram = ({ diagram }) => {
+      if (!diagram) return null;
+      const { type } = diagram;
+      return (
+        <div className="bg-sky-50/80 border-2 border-sky-200 rounded-2xl p-3 flex justify-center items-center my-2">
+          {type === 'circle_d' && (
+            <svg viewBox="0 0 220 130" className="w-full max-w-[230px] h-auto">
+              <circle cx="110" cy="65" r="46" fill="#FDE68A" stroke="#D97706" strokeWidth="3" />
+              <line x1="64" y1="65" x2="156" y2="65" stroke="#DC2626" strokeWidth="2.5" strokeDasharray="5 4" />
+              <circle cx="110" cy="65" r="3" fill="#DC2626" />
+              <SvgLabel x="110" y="52" text={`直徑 ${diagram.d}`} color="#DC2626" />
+            </svg>
+          )}
+          {type === 'circle_r' && (
+            <svg viewBox="0 0 220 130" className="w-full max-w-[230px] h-auto">
+              <circle cx="110" cy="65" r="46" fill="#BBF7D0" stroke="#059669" strokeWidth="3" />
+              <line x1="110" y1="65" x2="156" y2="65" stroke="#DC2626" strokeWidth="2.5" />
+              <circle cx="110" cy="65" r="3.5" fill="#DC2626" />
+              <SvgLabel x="133" y="52" text={`半徑 ${diagram.r}`} color="#DC2626" size={13} />
+            </svg>
+          )}
+          {type === 'sector_90' && (
+            <svg viewBox="0 0 220 130" className="w-full max-w-[230px] h-auto">
+              <path d="M 75 105 L 75 25 A 80 80 0 0 1 155 105 Z" fill="#FED7AA" stroke="#EA580C" strokeWidth="3" />
+              <rect x="75" y="93" width="12" height="12" fill="none" stroke="#EA580C" strokeWidth="2" />
+              <SvgLabel x="115" y="118" text={`半徑 ${diagram.r}`} color="#EA580C" size={13} />
+            </svg>
+          )}
+          {type === 'sector_120' && (
+            <svg viewBox="0 0 220 130" className="w-full max-w-[230px] h-auto">
+              <path d="M 110 85 L 165 53 A 64 64 0 0 0 55 53 Z" fill="#A7F3D0" stroke="#059669" strokeWidth="3" />
+              <SvgLabel x="110" y="64" text="120°" color="#065F46" size={13} />
+              <SvgLabel x="148" y="80" text={`r=${diagram.r}`} color="#DC2626" size={13} />
+            </svg>
+          )}
+          {type === 'track' && (
+            <svg viewBox="0 0 260 120" className="w-full max-w-[260px] h-auto">
+              <path d="M 75 25 L 185 25 A 35 35 0 0 1 185 95 L 75 95 A 35 35 0 0 1 75 25 Z" fill="#FEF3C7" stroke="#D97706" strokeWidth="3" />
+              <line x1="75" y1="25" x2="75" y2="95" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="4 4" />
+              <line x1="185" y1="25" x2="185" y2="95" stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="4 4" />
+              <SvgLabel x="130" y="14" text={`直線 ${diagram.straight}`} color="#1E293B" size={13} />
+              <SvgLabel x="185" y="60" text={`d=${diagram.d}`} color="#DC2626" size={12} />
+            </svg>
+          )}
+          {type === 'arch_perim' && (
+            <svg viewBox="0 0 240 125" className="w-full max-w-[240px] h-auto">
+              <path d="M 40 100 A 80 80 0 0 1 200 100 L 160 100 A 40 40 0 0 0 80 100 Z" fill="#FDE68A" stroke="#B45309" strokeWidth="3" />
+              <SvgLabel x="120" y="34" text={`大直徑 ${diagram.bigD}`} color="#B45309" size={13} />
+              <SvgLabel x="120" y="85" text={`小直徑 ${diagram.smallD}`} color="#DC2626" size={12} />
+            </svg>
+          )}
+          {type === 'sq_cut_perim' && (
+            <svg viewBox="0 0 220 130" className="w-full max-w-[220px] h-auto">
+              <rect x="65" y="18" width="90" height="90" fill="#FDE68A" stroke="#D97706" strokeWidth="2.5" />
+              <path d="M 65 108 L 65 18 A 90 90 0 0 1 155 108 Z" fill="#F0F9FF" stroke="#DC2626" strokeWidth="2.5" strokeDasharray="5 3" />
+              <SvgLabel x="110" y="11" text={`邊長 ${diagram.s}`} color="#1E293B" size={13} />
+            </svg>
+          )}
+          {type === 'ring' && (
+            <svg viewBox="0 0 220 130" className="w-full max-w-[220px] h-auto">
+              <circle cx="110" cy="65" r="50" fill="#6EE7B7" stroke="#059669" strokeWidth="2.5" />
+              <circle cx="110" cy="65" r="28" fill="#F0F9FF" stroke="#059669" strokeWidth="2.5" />
+              <SvgLabel x="110" y="65" text={`r=${diagram.smallR}`} color="#0284C7" size={12} />
+              <SvgLabel x="150" y="32" text={`R=${diagram.bigR}`} color="#065F46" size={12} />
+            </svg>
+          )}
+          {type === 'windmill' && (
+            <svg viewBox="0 0 220 130" className="w-full max-w-[220px] h-auto">
+              <g transform="translate(110,65)">
+                <path d="M 0 0 L 0 -46 A 46 46 0 0 1 46 0 Z" fill="#FDBA74" stroke="#C2410C" strokeWidth="2" />
+                <path d="M 0 0 L 46 0 A 46 46 0 0 1 0 46 Z" fill="#FED7AA" stroke="#C2410C" strokeWidth="2" transform="rotate(90 23 23)" />
+                <path d="M 0 0 L 0 46 A 46 46 0 0 1 -46 0 Z" fill="#FDBA74" stroke="#C2410C" strokeWidth="2" />
+                <path d="M 0 0 L -46 0 A 46 46 0 0 1 0 -46 Z" fill="#FED7AA" stroke="#C2410C" strokeWidth="2" transform="rotate(90 -23 -23)" />
+              </g>
+              <SvgLabel x="166" y="45" text={`r=${diagram.r}`} color="#C2410C" size={13} />
+            </svg>
+          )}
+          {type === 'magatama' && (
+            <svg viewBox="0 0 220 130" className="w-full max-w-[220px] h-auto">
+              <path d="M 75 20 L 145 20 L 145 90 A 35 35 0 0 0 75 90 A 35 35 0 0 1 75 20 Z" fill="#FDBA74" stroke="#9A3412" strokeWidth="2.5" />
+              <SvgLabel x="165" y="55" text={`${diagram.s}`} color="#1E293B" size={14} />
+            </svg>
+          )}
+          {(type === 'sheep_20' || type === 'sheep_30') && (
+            <svg viewBox="0 0 250 130" className="w-full max-w-[250px] h-auto">
+              <path d="M 135 65 L 135 20 A 45 45 0 1 1 90 65 Z" fill="#BAE6FD" stroke="#0284C7" strokeWidth="2" />
+              {type === 'sheep_30' && (
+                <path d="M 135 20 L 117 20 A 18 18 0 0 1 135 2 Z" fill="#FBCFE8" stroke="#DB2777" strokeWidth="2" />
+              )}
+              <rect x="65" y="20" width="70" height="45" fill="#B45309" stroke="#78350F" strokeWidth="2" />
+              <SvgLabel x="100" y="42" text="倉庫" color="#FFFFFF" strokeColor="#3D2817" size={13} />
+              <SvgLabel x="100" y="76" text="長40m" color="#1E293B" size={11} />
+              <SvgLabel x="46" y="42" text="20m" color="#1E293B" size={11} />
+              <SvgLabel x="172" y="88" text={type === 'sheep_20' ? '繩20m' : '繩30m'} color="#DC2626" size={12} />
+            </svg>
+          )}
+          {type === 'speed_tri' && (
+            <svg viewBox="0 0 220 120" className="w-full max-w-[220px] h-auto">
+              <polygon points="110,12 45,105 175,105" fill="#E0F2FE" stroke="#0284C7" strokeWidth="3" />
+              <line x1="75" y1="60" x2="145" y2="60" stroke="#0284C7" strokeWidth="2" />
+              <line x1="110" y1="60" x2="110" y2="105" stroke="#0284C7" strokeWidth="2" />
+              <SvgLabel x="110" y="42" text="距離" color={diagram.highlight === 'D' ? '#DC2626' : '#0369A1'} size={14} />
+              <SvgLabel x="85" y="85" text="速率" color={diagram.highlight === 'S' ? '#DC2626' : '#0369A1'} size={13} />
+              <SvgLabel x="135" y="85" text="時間" color={diagram.highlight === 'T' ? '#DC2626' : '#0369A1'} size={13} />
+            </svg>
+          )}
+          {type === 'speed_conv' && (
+            <svg viewBox="0 0 250 90" className="w-full max-w-[250px] h-auto">
+              <rect x="10" y="25" width="60" height="40" rx="10" fill="#FEF3C7" stroke="#D97706" strokeWidth="2" />
+              <SvgLabel x="40" y="45" text="秒速" color="#B45309" size={14} />
+              <path d="M 74 45 L 92 45" stroke="#DC2626" strokeWidth="2.5" markerEnd="url(#arr)" />
+              <SvgLabel x="83" y="30" text="×60" color="#DC2626" size={12} />
+              <rect x="96" y="25" width="60" height="40" rx="10" fill="#DBEAFE" stroke="#2563EB" strokeWidth="2" />
+              <SvgLabel x="126" y="45" text="分速" color="#1D4ED8" size={14} />
+              <path d="M 160 45 L 178 45" stroke="#DC2626" strokeWidth="2.5" />
+              <SvgLabel x="169" y="30" text="×60" color="#DC2626" size={12} />
+              <rect x="182" y="25" width="60" height="40" rx="10" fill="#D1FAE5" stroke="#059669" strokeWidth="2" />
+              <SvgLabel x="212" y="45" text="時速" color="#047857" size={14} />
+            </svg>
+          )}
+          {(type === 'round_trip' || type === 'meet' || type === 'chase' || type === 'river') && (
+            <svg viewBox="0 0 250 95" className="w-full max-w-[250px] h-auto">
+              <line x1="30" y1="55" x2="220" y2="55" stroke="#0284C7" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="30" cy="55" r="6" fill="#DC2626" />
+              <circle cx="220" cy="55" r="6" fill="#059669" />
+              <SvgLabel x="125" y="25" text={
+                type === 'round_trip' ? `單趟 ${diagram.dist}` :
+                type === 'meet' ? `相距 ${diagram.dist}（相向 ➔ ）` :
+                type === 'chase' ? `相差 ${diagram.gap}（同向 ➔ ➔）` :
+                `船速 ${diagram.boat} / 水流 ${diagram.flow}`
+              } color="#0369A1" size={13} />
+            </svg>
+          )}
+          {(type === 'scale_angle' || type === 'scale_side' || type === 'scale_area' || type === 'map_bar' || type === 'line_scale') && (
+            <svg viewBox="0 0 250 100" className="w-full max-w-[250px] h-auto">
+              <rect x="25" y="25" width="75" height="50" rx="8" fill="#F3E8FF" stroke="#7E22CE" strokeWidth="2.5" />
+              <SvgLabel x="62" y="50" text="圖上比例" color="#6B21A8" size={13} />
+              <path d="M 108 50 L 142 50" stroke="#7E22CE" strokeWidth="3" />
+              <rect x="150" y="20" width="80" height="60" rx="8" fill="#FEF3C7" stroke="#D97706" strokeWidth="2.5" />
+              <SvgLabel x="190" y="50" text={
+                type === 'scale_angle' ? `角 ${diagram.angle}°` :
+                type === 'scale_side' ? `${diagram.orig} → ${diagram.scaled}` :
+                type === 'scale_area' ? `${diagram.factor}倍放大` :
+                type === 'map_bar' ? `1 : ${diagram.ratio}` :
+                `1cm = ${diagram.unitKm}km`
+              } color="#B45309" size={13} />
+            </svg>
+          )}
+        </div>
+      );
+    };
+
+    // ==================== 4. 複合圖形互動拆解實驗室（周長 vs 面積雙切） ====================
+    const LAB_MODELS = [
+      {
+        id: 'wind', cat: 'area', name: '風車四葉形',
+        formulaPerim: '外圍周長 ＝ 1 個整圓周長 ＋ 8 條半徑',
+        formulaArea: '鋪色面積 ＝ 4 個 1/4 圓合體 ＝ 1 個整圓面積',
+        steps: [
+          '第 1 步（觀察原圖）：四片葉子都是半徑 20m 的 1/4 圓扇形。',
+          '第 2 步（點擊圖形拆解）：四片扇形旋轉合體後，剛好拼成「1 個半徑 20m 的完整圓」！'
+        ]
+      },
+      {
+        id: 'maga', cat: 'area', name: '勾玉割補形',
+        formulaPerim: '外圍周長 ＝ 大半圓弧 ＋ 小半圓弧 ＋ 直線段',
+        formulaArea: '鋪色面積 ＝ 凸出半圓補進凹洞 ＝ 20 × 20 正方形',
+        steps: [
+          '第 1 步（觀察原圖）：左邊凸出一個半圓，下方挖空一個一樣大的半圓。',
+          '第 2 步（點擊圖形拆解）：把左邊凸出半圓剪下補進下方凹洞，直接變成「20 × 20 正方形」！'
+        ]
+      },
+      {
+        id: 'track', cat: 'area', name: '操場跑道形',
+        formulaPerim: '外圍周長 ＝ 1 個整圓周長 ＋ 2 條直線（中間虛線不算！）',
+        formulaArea: '鋪色面積 ＝ 1 個整圓面積 ＋ 中間長方形面積',
+        steps: [
+          '第 1 步（觀察原圖）：左右兩端各是一個半圓，中間夾著長方形。',
+          '第 2 步（點擊圖形拆解）：切換上方「周長描邊 / 面積塗色」，看清楚中間虛線不算周長，兩半圓可合體成整圓！'
+        ]
+      },
+      {
+        id: 'sq_cut', cat: 'area', name: '正方形扣 1/4 圓',
+        formulaPerim: '鋪色周長 ＝ 1 條 1/4 圓弧 ＋ 2 條正方形邊長',
+        formulaArea: '鋪色面積 ＝ 正方形面積 − 1/4 圓面積',
+        steps: [
+          '第 1 步（觀察原圖）：正方形裡面挖掉一個 1/4 圓扇形。',
+          '第 2 步（點擊圖形拆解）：算面積用「正方形減扇形」；算周長則是「1/4 圓弧 ＋ 兩條邊長」，千萬別搞混！'
+        ]
+      },
+      {
+        id: 'sheep1', cat: 'sheep', name: '羊吃草（繩長 20m 未超牆）',
+        formulaPerim: '柵欄周長 ＝ 3/4 圓弧 ＋ 2 條繩長',
+        formulaArea: '吃草面積 ＝ 3/4 個圓（20 × 20 × 3.14 × 3 ÷ 4）',
+        steps: [
+          '第 1 步（觀察原圖）：倉庫長 40m、寬 20m，繩長剛好 20m。',
+          '第 2 步（點擊圖形拆解）：倉庫牆角擋住 1/4 圓，小羊在外面可繞出「3/4 個圓」！'
+        ]
+      },
+      {
+        id: 'sheep2', cat: 'sheep', name: '羊吃草（繩長 30m 繞過一角）',
+        formulaPerim: '柵欄周長 ＝ 大 3/4 弧 ＋ 小 1/4 弧 ＋ 繩長邊',
+        formulaArea: '吃草面積 ＝ 藍色 3/4 圓(r=30) ＋ 粉紅 1/4 圓(r=10)',
+        steps: [
+          '第 1 步（藍色大扇形）：繩長 30m 先掃過倉庫外面 3/4 圓（r=30）。',
+          '第 2 步（粉紅轉角小扇形）：遇到寬 20m 的牆角折彎後，多出 30−20＝10m 繩子再掃出 1/4 圓（r=10）！'
+        ]
+      },
+      {
+        id: 'sheep3', cat: 'sheep', name: '羊吃草（繩長 50m 繞過兩角！）',
+        formulaPerim: '柵欄周長 ＝ 大 3/4 弧 ＋ 右上 1/4 弧 ＋ 左下 1/4 弧',
+        formulaArea: '吃草面積 ＝ 藍 3/4 圓(r=50) ＋ 粉 1/4 圓(r=30) ＋ 橘 1/4 圓(r=10)',
+        steps: [
+          '第 1 步（藍色大扇形）：繩長 50m 同時超過寬 20m 與長 40m，先掃出半徑 50m 的 3/4 圓。',
+          '第 2 步（雙轉角兩小扇形）：右上角多出 50−20＝30m 掃出粉紅 1/4 圓；左下角多出 50−40＝10m 再掃出橘色 1/4 圓！'
+        ]
+      }
+    ];
+
+    const LabSection = () => {
+      const [cat, setCat] = useState('area');
+      const [modelId, setModelId] = useState('wind');
+      const [isAnim, setIsAnim] = useState(false);
+      const [viewMode, setViewMode] = useState('area'); // 'area' | 'perimeter'
+
+      const filtered = LAB_MODELS.filter(m => m.cat === cat);
+      const activeModel = LAB_MODELS.find(m => m.id === modelId) || filtered[0];
+
+      const handleSelectCat = (c) => {
+        setCat(c);
+        const first = LAB_MODELS.find(m => m.cat === c);
+        if (first) setModelId(first.id);
+        setIsAnim(false);
+      };
+
+      const handleSelectModel = (id) => {
+        setModelId(id);
+        setIsAnim(false);
+      };
+
+      return (
+        <div className="candy-card rounded-3xl p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-sky-900 flex items-center gap-2">
+                🔬 複合圖形互動拆解實驗室
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 mt-1">
+                先觀察靜態原圖，再<strong>直接點擊圖形</strong>看拆解動畫，並可用開關對比「周長 vs. 面積」！
+              </p>
+            </div>
+            <div className="flex bg-amber-100 p-1.5 rounded-2xl border-2 border-amber-300 self-start">
+              <button
+                onClick={() => setViewMode('perimeter')}
+                className={`px-3 py-1.5 rounded-xl font-bold text-sm sm:text-base transition ${viewMode === 'perimeter' ? 'bg-rose-600 text-white shadow' : 'text-amber-900'}`}>
+                🐜 看周長（描邊）
+              </button>
+              <button
+                onClick={() => setViewMode('area')}
+                className={`px-3 py-1.5 rounded-xl font-bold text-sm sm:text-base transition ${viewMode === 'area' ? 'bg-emerald-600 text-white shadow' : 'text-amber-900'}`}>
+                🎨 看面積（塗色）
+              </button>
+            </div>
+          </div>
+
+          {/* 分類切換 */}
+          <div className="flex flex-wrap gap-2 mb-4">
+            <button onClick={() => handleSelectCat('area')}
+              className={`px-4 py-2 rounded-2xl font-bold border-2 ${cat === 'area' ? 'bg-amber-500 text-white border-amber-600 shadow' : 'bg-white text-slate-700 border-slate-200'}`}>
+              🧩 經典複合圖形（4 種）
+            </button>
+            <button onClick={() => handleSelectCat('sheep')}
+              className={`px-4 py-2 rounded-2xl font-bold border-2 ${cat === 'sheep' ? 'bg-amber-500 text-white border-amber-600 shadow' : 'bg-white text-slate-700 border-slate-200'}`}>
+              🐑 牛羊吃草轉彎專區（3 種）
+            </button>
+          </div>
+
+          {/* 題型按鈕 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5">
+            {filtered.map(m => (
+              <button key={m.id} onClick={() => handleSelectModel(m.id)}
+                className={`text-left px-4 py-2.5 rounded-2xl font-bold border-2 transition ${activeModel.id === m.id ? 'bg-sky-600 text-white border-sky-700 shadow' : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-sky-50'}`}>
+                {activeModel.id === m.id ? '👉 ' : '▫️ '}{m.name}
+              </button>
+            ))}
+          </div>
+
+          {/* 主畫布與步驟解析 */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div
+              onClick={() => setIsAnim(!isAnim)}
+              className="lg:col-span-7 bg-sky-50 border-3 border-sky-300 rounded-3xl p-4 cursor-pointer select-none relative hover:border-sky-500 transition">
+              <div className="flex justify-between items-center mb-2">
+                <span className="bg-sky-600 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-full">
+                  {viewMode === 'perimeter' ? '🐜 周長模式：只算外圍紅線！' : '🎨 面積模式：內部塗色區塊！'}
+                </span>
+                <span className="text-sky-700 font-bold text-xs sm:text-sm">
+                  {isAnim ? '↺ 點擊圖形還原原圖' : '👆 點擊圖形開始動畫拆解'}
+                </span>
+              </div>
+
+              <div className="flex justify-center items-center py-2">
+                {activeModel.id === 'wind' && (
+                  <svg viewBox="0 0 280 190" className="w-full max-w-[320px] h-auto">
+                    <g transform="translate(140,95)">
+                      {/* 4片葉子 */}
+                      <path d="M 0 0 L 0 -65 A 65 65 0 0 1 65 0 Z"
+                        fill={viewMode === 'area' ? '#FDBA74' : 'none'}
+                        stroke={viewMode === 'perimeter' ? '#E11D48' : '#C2410C'}
+                        strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                        className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+                      <path d="M 0 0 L 65 0 A 65 65 0 0 1 0 65 Z"
+                        fill={viewMode === 'area' ? '#FED7AA' : 'none'}
+                        stroke={viewMode === 'perimeter' ? '#E11D48' : '#C2410C'}
+                        strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                        className={viewMode === 'perimeter' ? 'ant-march' : ''}
+                        style={{ transition: 'transform 0.6s ease', transform: isAnim ? 'rotate(0deg)' : 'rotate(90deg)', transformOrigin: '32.5px 32.5px' }} />
+                      <path d="M 0 0 L 0 65 A 65 65 0 0 1 -65 0 Z"
+                        fill={viewMode === 'area' ? '#FDBA74' : 'none'}
+                        stroke={viewMode === 'perimeter' ? '#E11D48' : '#C2410C'}
+                        strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                        className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+                      <path d="M 0 0 L -65 0 A 65 65 0 0 1 0 -65 Z"
+                        fill={viewMode === 'area' ? '#FED7AA' : 'none'}
+                        stroke={viewMode === 'perimeter' ? '#E11D48' : '#C2410C'}
+                        strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                        className={viewMode === 'perimeter' ? 'ant-march' : ''}
+                        style={{ transition: 'transform 0.6s ease', transform: isAnim ? 'rotate(0deg)' : 'rotate(90deg)', transformOrigin: '-32.5px -32.5px' }} />
+                    </g>
+                    <SvgLabel x="225" y="65" text="半徑 20m" color="#C2410C" size={14} />
+                    <SvgLabel x="140" y="178" text={isAnim ? '✨ 4 片葉子合體 ＝ 1 個完整圓！' : '觀察原圖：4 片 1/4 圓風車葉片'} color="#0369A1" size={13} />
+                  </svg>
+                )}
+
+                {activeModel.id === 'maga' && (
+                  <svg viewBox="0 0 280 190" className="w-full max-w-[320px] h-auto">
+                    {/* 主體 */}
+                    <path d="M 100 35 L 185 35 L 185 120 A 42.5 42.5 0 0 0 100 120 Z"
+                      fill={viewMode === 'area' ? '#FDBA74' : 'none'}
+                      stroke={viewMode === 'perimeter' ? '#E11D48' : '#9A3412'}
+                      strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                      className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+                    {/* 左側凸出半圓（動畫移入下方凹洞） */}
+                    <path d="M 100 35 A 42.5 42.5 0 0 0 100 120 Z"
+                      fill={viewMode === 'area' ? '#FB923C' : 'none'}
+                      stroke={viewMode === 'perimeter' ? '#E11D48' : '#9A3412'}
+                      strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                      className={viewMode === 'perimeter' ? 'ant-march' : ''}
+                      style={{
+                        transition: 'transform 0.7s ease',
+                        transform: isAnim ? 'translate(42.5px, 42.5px) rotate(-90deg)' : 'translate(0,0) rotate(0deg)',
+                        transformOrigin: '100px 77.5px'
+                      }} />
+                    <SvgLabel x="210" y="78" text="20m" color="#1E293B" size={14} />
+                    <SvgLabel x="142" y="175" text={isAnim ? '✨ 左側半圓補進下方凹洞 ＝ 20×20 正方形！' : '觀察原圖：左凸半圓、下凹半圓'} color="#0369A1" size={13} />
+                  </svg>
+                )}
+
+                {activeModel.id === 'track' && (
+                  <svg viewBox="0 0 300 180" className="w-full max-w-[330px] h-auto">
+                    {/* 中間長方形 */}
+                    <rect x="95" y="40" width="110" height="80"
+                      fill={viewMode === 'area' ? '#FEF3C7' : 'none'}
+                      stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="5 4" />
+                    {/* 上下兩條直線（周長紅線） */}
+                    <line x1="95" y1="40" x2="205" y2="40" stroke={viewMode === 'perimeter' ? '#E11D48' : '#D97706'} strokeWidth={viewMode === 'perimeter' ? 4.5 : 2.5} className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+                    <line x1="95" y1="120" x2="205" y2="120" stroke={viewMode === 'perimeter' ? '#E11D48' : '#D97706'} strokeWidth={viewMode === 'perimeter' ? 4.5 : 2.5} className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+                    {/* 左右兩半圓（動畫靠攏合體） */}
+                    <path d="M 95 40 A 40 40 0 0 0 95 120 Z"
+                      fill={viewMode === 'area' ? '#FDBA74' : 'none'}
+                      stroke={viewMode === 'perimeter' ? '#E11D48' : '#D97706'}
+                      strokeWidth={viewMode === 'perimeter' ? 4.5 : 2.5}
+                      className={viewMode === 'perimeter' ? 'ant-march' : ''}
+                      style={{ transition: 'transform 0.6s ease', transform: isAnim ? 'translateX(55px)' : 'translateX(0)' }} />
+                    <path d="M 205 40 A 40 40 0 0 1 205 120 Z"
+                      fill={viewMode === 'area' ? '#FDBA74' : 'none'}
+                      stroke={viewMode === 'perimeter' ? '#E11D48' : '#D97706'}
+                      strokeWidth={viewMode === 'perimeter' ? 4.5 : 2.5}
+                      className={viewMode === 'perimeter' ? 'ant-march' : ''}
+                      style={{ transition: 'transform 0.6s ease', transform: isAnim ? 'translateX(-55px)' : 'translateX(0)' }} />
+                    <SvgLabel x="150" y="26" text="直線 50m" color="#1E293B" size={14} />
+                    <SvgLabel x="255" y="80" text="直徑 20m" color="#DC2626" size={13} />
+                    <SvgLabel x="150" y="162" text={isAnim ? '✨ 左右半圓靠攏 ＝ 1 個完整圓！' : '注意：中間灰色虛線不算外圍周長喔！'} color="#0369A1" size={13} />
+                  </svg>
+                )}
+
+                {activeModel.id === 'sq_cut' && (
+                  <svg viewBox="0 0 280 185" className="w-full max-w-[320px] h-auto">
+                    {/* 正方形外框 */}
+                    <rect x="85" y="25" width="110" height="110"
+                      fill={viewMode === 'area' ? '#FDE68A' : 'none'}
+                      stroke="#CBD5E1" strokeWidth="2" strokeDasharray="4 4" />
+                    {/* 鋪色殘缺區域 */}
+                    <path d="M 85 25 L 195 25 L 195 135 A 110 110 0 0 0 85 25 Z"
+                      fill={viewMode === 'area' ? '#FDBA74' : 'none'}
+                      stroke={viewMode === 'perimeter' ? '#E11D48' : '#C2410C'}
+                      strokeWidth={viewMode === 'perimeter' ? 4.5 : 2.5}
+                      className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+                    {/* 被扣掉的扇形（動畫向右下方移出） */}
+                    <path d="M 85 135 L 85 25 A 110 110 0 0 1 195 135 Z"
+                      fill={isAnim ? '#FECDD3' : '#F0F9FF'}
+                      stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="4 4"
+                      style={{ transition: 'transform 0.6s ease, opacity 0.6s ease', transform: isAnim ? 'translate(-22px, 14px)' : 'translate(0,0)', opacity: isAnim ? 0.85 : 1 }} />
+                    <SvgLabel x="140" y="14" text="邊長 10cm" color="#1E293B" size={14} />
+                    <SvgLabel x="140" y="170" text={isAnim ? '✨ 面積＝正方形−1/4圓；周長＝弧＋2邊長' : '點擊圖形看被挖掉的 1/4 圓扇形'} color="#0369A1" size={13} />
+                  </svg>
+                )}
+
+                {(activeModel.id === 'sheep1' || activeModel.id === 'sheep2' || activeModel.id === 'sheep3') && (
+                  <svg viewBox="0 0 320 200" className="w-full max-w-[350px] h-auto">
+                    <rect x="20" y="15" width="280" height="160" rx="14" fill="#DCFCE7" />
+                    {/* 大 3/4 圓 */}
+                    <path d={
+                      activeModel.id === 'sheep1' ? 'M 175 95 L 175 45 A 50 50 0 1 1 125 95 Z' :
+                      activeModel.id === 'sheep2' ? 'M 175 95 L 175 25 A 70 70 0 1 1 105 95 Z' :
+                      'M 175 95 L 175 15 A 80 80 0 1 1 95 95 Z'
+                    }
+                      fill={viewMode === 'area' ? '#7DD3FC' : 'none'}
+                      stroke={viewMode === 'perimeter' ? '#E11D48' : '#0284C7'}
+                      strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                      className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+
+                    {/* 第 2 個扇形：右上轉角 1/4 圓 */}
+                    {(activeModel.id === 'sheep2' || activeModel.id === 'sheep3') && isAnim && (
+                      <path d={
+                        activeModel.id === 'sheep2'
+                          ? 'M 175 55 L 155 55 A 20 20 0 0 1 175 35 Z'
+                          : 'M 175 63 L 143 63 A 32 32 0 0 1 175 31 Z'
+                      }
+                        fill={viewMode === 'area' ? '#F472B6' : 'none'}
+                        stroke={viewMode === 'perimeter' ? '#E11D48' : '#DB2777'}
+                        strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                        className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+                    )}
+
+                    {/* 第 3 個扇形：左下轉角 1/4 圓（繩長 50m 超過長 40m） */}
+                    {activeModel.id === 'sheep3' && isAnim && (
+                      <path d="M 111 95 L 111 111 A 16 16 0 0 1 95 95 Z"
+                        fill={viewMode === 'area' ? '#FBBF24' : 'none'}
+                        stroke={viewMode === 'perimeter' ? '#E11D48' : '#D97706'}
+                        strokeWidth={viewMode === 'perimeter' ? 4 : 2.5}
+                        className={viewMode === 'perimeter' ? 'ant-march' : ''} />
+                    )}
+
+                    {/* 長方形倉庫（長 40m = 64px, 寬 20m = 32px） */}
+                    <rect x="111" y="63" width="64" height="32" fill="#B45309" stroke="#78350F" strokeWidth="2.5" />
+                    <SvgLabel x="143" y="79" text="倉庫" color="#FFFFFF" strokeColor="#3D2817" size={14} />
+                    <SvgLabel x="143" y="106" text="長 40m" color="#1E293B" size={12} />
+                    <SvgLabel x="92" y="79" text="20m" color="#1E293B" size={12} />
+
+                    {/* 繩子與小羊 */}
+                    <line x1="175" y1="95"
+                      x2={activeModel.id === 'sheep1' ? 215 : activeModel.id === 'sheep2' ? 230 : 240}
+                      y2="65" stroke="#DC2626" strokeWidth="3" />
+                    <circle cx="175" cy="95" r="4" fill="#DC2626" />
+                    <text x={activeModel.id === 'sheep1' ? 216 : activeModel.id === 'sheep2' ? 232 : 242} y="64" fontSize="20">🐑</text>
+                    <SvgLabel x="225" y="92" text={
+                      activeModel.id === 'sheep1' ? '繩長 20m' :
+                      activeModel.id === 'sheep2' ? '繩長 30m' : '繩長 50m'
+                    } color="#DC2626" size={13} />
+
+                    {isAnim && activeModel.id === 'sheep2' && (
+                      <SvgLabel x="155" y="24" text="粉紅轉角多出 10m！" color="#DB2777" size={12} />
+                    )}
+                    {isAnim && activeModel.id === 'sheep3' && (
+                      <SvgLabel x="160" y="185" text="✨ 藍 3/4圓(r=50) ＋ 粉 1/4圓(r=30) ＋ 橘 1/4圓(r=10)" color="#0369A1" size={12} />
+                    )}
+                  </svg>
+                )}
+              </div>
+            </div>
+
+            {/* 右側解題步驟 */}
+            <div className="lg:col-span-5 space-y-3">
+              <div className={`p-4 rounded-2xl border-2 ${viewMode === 'perimeter' ? 'bg-rose-50 border-rose-300' : 'bg-emerald-50 border-emerald-300'}`}>
+                <div className="text-xs font-black uppercase tracking-wider mb-1 text-slate-500">
+                  {viewMode === 'perimeter' ? '🐜 當前透視：周長公式' : '🎨 當前透視：面積公式'}
+                </div>
+                <div className="text-base sm:text-lg font-black text-slate-900">
+                  {viewMode === 'perimeter' ? activeModel.formulaPerim : activeModel.formulaArea}
+                </div>
+              </div>
+
+              {activeModel.steps.map((st, i) => (
+                <div key={i} className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 text-slate-800 font-medium leading-relaxed">
+                  {st}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ==================== 5. 手寫魔法計算紙 ====================
+    const Scratchpad = () => {
+      const canvasRef = useRef(null);
+      const [drawing, setDrawing] = useState(false);
+      const [penColor, setPenColor] = useState('#1E293B');
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * 2;
+        canvas.height = rect.height * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 2.5;
+      }, []);
+
+      const getPos = (e) => {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+
+      const startDraw = (e) => {
+        setDrawing(true);
+        const ctx = canvasRef.current.getContext('2d');
+        const { x, y } = getPos(e);
+        ctx.strokeStyle = penColor;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      };
+
+      const draw = (e) => {
+        if (!drawing) return;
+        const ctx = canvasRef.current.getContext('2d');
+        const { x, y } = getPos(e);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => setDrawing(false);
+
+      const clearCanvas = () => {
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      };
+
+      return (
+        <div className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-3">
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-bold text-amber-900 text-sm sm:text-base">🪄 魔法計算紙（算 × 3.14 專用）</span>
+            <div className="flex items-center gap-1.5">
+              {['#1E293B', '#DC2626', '#2563EB'].map(c => (
+                <button key={c} onClick={() => setPenColor(c)}
+                  style={{ backgroundColor: c }}
+                  className={`w-6 h-6 rounded-full border-2 ${penColor === c ? 'border-amber-400 scale-110' : 'border-white'}`} />
+              ))}
+              <button onClick={clearCanvas}
+                className="ml-1 px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold text-amber-900 hover:bg-amber-100">
+                擦乾淨
+              </button>
+            </div>
+          </div>
+          <canvas
+            ref={canvasRef}
+            onMouseDown={startDraw} onMouseMove={draw} onMouseUp={endDraw} onMouseLeave={endDraw}
+            onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw}
+            className="w-full h-44 bg-white rounded-xl border border-amber-200 cursor-crosshair"
+            style={{ backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '16px 16px' }}
+          />
+        </div>
+      );
+    };
+
+    // ==================== 6. 重點秘笈卡片 ====================
+    const FormulaCards = () => (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="candy-card rounded-3xl p-5 border-amber-300">
+          <h3 className="text-xl font-black text-amber-800 mb-3">⭕ 單元 6：圓周長與扇形周長</h3>
+          <ul className="space-y-2 text-slate-700 font-medium">
+            <li>• <strong>圓周長</strong> ＝ 直徑 × 3.14 ＝ 半徑 × 2 × 3.14</li>
+            <li>• <strong>已知圓周長反推</strong>：直徑 ＝ 圓周長 ÷ 3.14</li>
+            <li>• <strong>扇形周長（大陷阱！）</strong> ＝ 弧長 ＋ <strong>兩條半徑</strong></li>
+            <li>• <strong>操場跑道周長</strong> ＝ 1 個整圓周長 ＋ 2 條直線（中間虛線不算）</li>
+          </ul>
+        </div>
+        <div className="candy-card rounded-3xl p-5 border-emerald-300">
+          <h3 className="text-xl font-black text-emerald-800 mb-3">🍕 單元 7：圓面積與扇形面積</h3>
+          <ul className="space-y-2 text-slate-700 font-medium">
+            <li>• <strong>圓面積</strong> ＝ 半徑 × 半徑 × 3.14（給直徑一定要先 ÷ 2！）</li>
+            <li>• <strong>扇形面積</strong> ＝ 圓面積 × (圓心角 ÷ 360)</li>
+            <li>• <strong>圓環面積</strong> ＝ 大圓面積 − 小圓面積</li>
+            <li>• <strong>複合面積三招</strong>：拼圖合體（風車）、剪貼搬家（勾玉）、大減小</li>
+          </ul>
+        </div>
+        <div className="candy-card rounded-3xl p-5 border-sky-300">
+          <h3 className="text-xl font-black text-sky-800 mb-3">🚀 單元 8：速率大挑戰</h3>
+          <ul className="space-y-2 text-slate-700 font-medium">
+            <li>• <strong>速率</strong> ＝ 距離 ÷ 時間 ｜ <strong>距離</strong> ＝ 速率 × 時間 ｜ <strong>時間</strong> ＝ 距離 ÷ 速率</li>
+            <li>• <strong>單位換算</strong>：秒速 × 60 ＝ 分速；分速 × 60 ＝ 時速</li>
+            <li>• <strong>平均速率</strong> ＝ 往返總距離 ÷ 往返總時間（不能直接相加 ÷ 2！）</li>
+            <li>• <strong>相遇用速率和（＋）</strong>；<strong>同向追趕用速率差（−）</strong></li>
+          </ul>
+        </div>
+        <div className="candy-card rounded-3xl p-5 border-purple-300">
+          <h3 className="text-xl font-black text-purple-800 mb-3">🗺️ 單元 9：放大縮圖與比例尺</h3>
+          <ul className="space-y-2 text-slate-700 font-medium">
+            <li>• <strong>對應角</strong>：放大或縮小後，<strong>角度大小完全不變</strong>！</li>
+            <li>• <strong>面積倍率</strong>：邊長變 N 倍，面積變成 <strong>N × N 倍</strong></li>
+            <li>• <strong>比例尺換算</strong>：圖上公分 × 比例尺分母 ＝ 實際公分（÷ 100 變公尺、÷ 100000 變公里）</li>
+          </ul>
+        </div>
+      </div>
+    );
+
+    // ==================== 7. 主應用程式 ====================
+    function App() {
+      const [appState, setAppState] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) return JSON.parse(saved);
+        } catch (e) {}
+        return {
+          profile: { className: '601', seat: '', name: '', isRegistered: false },
+          activeUnit: 6,
+          activeLevel: 'basic',
+          stars: 0,
+          completedIds: [],
+          conceptErrors: 0,
+          calcErrors: 0,
+          historyLog: []
+        };
+      });
+
+      const [tab, setTab] = useState('map'); // 'map' | 'lab' | 'cards' | 'dashboard'
+      const [currentQIdx, setCurrentQIdx] = useState(0);
+
+      // 題目作答狀態機
+      const [variantIdx, setVariantIdx] = useState(0);
+      const [stage, setStage] = useState(1); // 1: 選算式, 2: 算數字, 3: 過關
+      const [stage1WrongCount, setStage1WrongCount] = useState(0);
+      const [stage2WrongCount, setStage2WrongCount] = useState(0);
+      const [lockSeconds, setLockSeconds] = useState(0);
+      const [feedbackMsg, setFeedbackMsg] = useState(null);
+      const [userInput, setUserInput] = useState('');
+      const [stepAnswers, setStepAnswers] = useState({});
+      const [showScaffold, setShowScaffold] = useState(false);
+
+      // 登入表單暫存
+      const [regClass, setRegClass] = useState(appState.profile.className || '601');
+      const [regSeat, setRegSeat] = useState(appState.profile.seat || '');
+      const [regName, setRegName] = useState(appState.profile.name || '');
+
+      // 教師後台狀態
+      const [enabledUnits, setEnabledUnits] = useState([6, 7]); // 預設本週先看 6、7 單元
+      const [scoringMode, setScoringMode] = useState('mastery'); // 'encourage' | 'mastery'
+      const [importText, setImportText] = useState('');
+      const [classRecords, setClassRecords] = useState([]);
+      const [copySuccess, setCopySuccess] = useState(false);
+
+      // 同步寫入 localStorage
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {}
+      }, [appState]);
+
+      // 冷卻倒數計時器
+      useEffect(() => {
+        if (lockSeconds <= 0) return;
+        const timer = setInterval(() => {
+          setLockSeconds(prev => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [lockSeconds]);
+
+      // 篩選目前小島＋難度題庫
+      const unitQuestions = useMemo(() => {
+        return QUESTION_BANK.filter(q => q.unit === appState.activeUnit && q.level === appState.activeLevel);
+      }, [appState.activeUnit, appState.activeLevel]);
+
+      const currentQuestion = unitQuestions[currentQIdx] || unitQuestions[0];
+      const activeVariant = currentQuestion.variants[variantIdx % currentQuestion.variants.length];
+
+      // 切換題目時重置作答狀態機
+      const resetAttemptState = (keepVariant = false) => {
+        if (!keepVariant) setVariantIdx(0);
+        setStage(1);
+        setStage1WrongCount(0);
+        setStage2WrongCount(0);
+        setLockSeconds(0);
+        setFeedbackMsg(null);
+        setUserInput('');
+        setStepAnswers({});
+        setShowScaffold(false);
+      };
+
+      const handleSelectUnit = (uid) => {
+        setAppState(prev => ({ ...prev, activeUnit: uid }));
+        setCurrentQIdx(0);
+        resetAttemptState(false);
+      };
+
+      const handleSelectLevel = (lvl) => {
+        setAppState(prev => ({ ...prev, activeLevel: lvl }));
+        setCurrentQIdx(0);
+        resetAttemptState(false);
+      };
+
+      // 強制實名登入送出
+      const handleRegister = (e) => {
+        e.preventDefault();
+        if (!regSeat.trim() || !regName.trim()) return;
+        setAppState(prev => ({
+          ...prev,
+          profile: {
+            className: regClass.trim() || '601',
+            seat: regSeat.trim(),
+            name: regName.trim(),
+            isRegistered: true
+          }
+        }));
+      };
+
+      // 第一階段：選擇算式
+      const handlePickFormula = (idx) => {
+        if (lockSeconds > 0 || stage !== 1) return;
+        if (idx === activeVariant.correctIdx) {
+          setStage(2);
+          setFeedbackMsg({ type: 'success', text: '✅ 算式列對了！接下來請算出正確數字（可使用右邊魔法計算紙）。' });
+        } else {
+          const nextWrong = stage1WrongCount + 1;
+          setAppState(prev => ({ ...prev, conceptErrors: prev.conceptErrors + 1 }));
+          if (nextWrong >= 2) {
+            // 錯滿 2 次：強制更換類似題重練
+            setVariantIdx(prev => prev + 1);
+            setStage1WrongCount(0);
+            setLockSeconds(4);
+            setFeedbackMsg({
+              type: 'swap',
+              text: `🔄 同一題算式選錯 2 次囉！圓圓精靈幫你換了一題「數字不同、觀念相同」的類似題，先讀提示再挑戰！
+💡 提示：${activeVariant.fairyHint}`
+            });
+          } else {
+            setStage1WrongCount(nextWrong);
+            setLockSeconds(5);
+            setFeedbackMsg({
+              type: 'error',
+              text: `❌ 算式再想一想喔！（請先閱讀提示 5 秒）
+💡 圓圓精靈提示：${activeVariant.fairyHint}`
+            });
+          }
+        }
+      };
+
+      // 第二階段：驗證數字答案
+      const handleCheckNumber = (e) => {
+        e.preventDefault();
+        const val = parseFloat(userInput);
+        if (isNaN(val)) return;
+
+        if (Math.abs(val - activeVariant.answer) < 0.05) {
+          completeCurrentQuestion();
+        } else {
+          const nextCalcWrong = stage2WrongCount + 1;
+          setStage2WrongCount(nextCalcWrong);
+          setAppState(prev => ({ ...prev, calcErrors: prev.calcErrors + 1 }));
+          if (nextCalcWrong >= 3 && activeVariant.steps && activeVariant.steps.length > 0) {
+            setShowScaffold(true);
+            setFeedbackMsg({
+              type: 'scaffold',
+              text: '🧩 計算錯了 3 次沒關係！圓圓精靈已為你開啟「分步拆解鷹架」，跟著小格子一步一步算出來吧！'
+            });
+          } else {
+            setFeedbackMsg({
+              type: 'error',
+              text: `❌ 算式對了，但數字算錯囉（目前已錯 ${nextCalcWrong} 次，錯滿 3 次會開啟分步小格子引導）！再檢查一下小數點或乘除喔。`
+            });
+          }
+        }
+      };
+
+      // 分步拆解鷹架驗證
+      const handleCheckScaffold = (e) => {
+        e.preventDefault();
+        const steps = activeVariant.steps || [];
+        let allCorrect = true;
+        steps.forEach((st, idx) => {
+          const v = parseFloat(stepAnswers[idx]);
+          if (isNaN(v) || Math.abs(v - st.ans) >= 0.05) allCorrect = false;
+        });
+        if (allCorrect) {
+          completeCurrentQuestion();
+        } else {
+          setAppState(prev => ({ ...prev, calcErrors: prev.calcErrors + 1 }));
+          setFeedbackMsg({
+            type: 'error',
+            text: '❌ 還有小格子沒算對喔！請逐格檢查每一步的乘除結果。'
+          });
+        }
+      };
+
+      const completeCurrentQuestion = () => {
+        setStage(3);
+        const isFirstTime = !appState.completedIds.includes(currentQuestion.id);
+        const earnedStars = isFirstTime ? (appState.activeLevel === 'adv' ? 15 : 10) : 2;
+        const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+
+        setAppState(prev => ({
+          ...prev,
+          stars: prev.stars + earnedStars,
+          completedIds: isFirstTime ? [...prev.completedIds, currentQuestion.id] : prev.completedIds,
+          historyLog: [
+            { time: nowStr, unit: currentQuestion.unit, title: currentQuestion.title, level: appState.activeLevel, stars: earnedStars },
+            ...prev.historyLog.slice(0, 29)
+          ]
+        }));
+        setFeedbackMsg({
+          type: 'success',
+          text: `🎉 太棒了！挑戰成功，獲得 +${earnedStars} 顆冒險星星！`
+        });
+      };
+
+      const handleNextQuestion = () => {
+        if (currentQIdx + 1 < unitQuestions.length) {
+          setCurrentQIdx(currentQIdx + 1);
+          resetAttemptState(false);
+        } else {
+          // 該難度全部完成，提示可切換另一難度或下一小島
+          setFeedbackMsg({
+            type: 'success',
+            text: '🏆 恭喜你已經打通本小島此難度的所有關卡！可以切換「菁英進階挑戰」或前往下一座小島囉！'
+          });
+        }
+      };
+
+      // 複製學習成果代碼
+      const progressCode = useMemo(() => encodeProgressCode(appState), [appState]);
+      const handleCopyCode = () => {
+        navigator.clipboard.writeText(progressCode);
+        setCopySuccess(true);
+        setTimeout(() => setCopySuccess(false), 2500);
+      };
+
+      // 教師後台匯入與計分計算
+      const handleImportCodes = () => {
+        const parsed = decodeProgressCode(importText);
+        if (parsed.length === 0) {
+          alert('找不到有效的 PI6789:... 成果代碼，請確認貼上內容！');
+          return;
+        }
+        // 依座號去重並保留最新一筆
+        const mapBySeat = new Map();
+        parsed.forEach(item => {
+          const key = `${item.className}-${item.seat}-${item.name}`;
+          mapBySeat.set(key, item);
+        });
+        setClassRecords(Array.from(mapBySeat.values()).sort((a, b) => a.seat - b.seat));
+      };
+
+      const toggleEnabledUnit = (uid) => {
+        setEnabledUnits(prev =>
+          prev.includes(uid) ? (prev.length > 1 ? prev.filter(x => x !== uid) : prev) : [...prev, uid].sort()
+        );
+      };
+
+      const computeStudentScore = (rec) => {
+        const targetBasic = enabledUnits.length * 4;
+        const doneInScope = enabledUnits.reduce((sum, uid) => sum + (rec.u[uid - 6] || 0), 0);
+        const encourage = Math.min(100, Math.round((60 + 40 * (doneInScope / targetBasic)) * 10) / 10);
+        const mastery = Math.max(60, Math.round((encourage - rec.conceptErrors * 1.0 - rec.calcErrors * 0.5) * 10) / 10);
+        const isRedAlert = rec.conceptErrors >= 10 || rec.calcErrors >= 15;
+        const isYellowAlert = !isRedAlert && (rec.conceptErrors >= 6 || rec.calcErrors >= 8 || doneInScope < targetBasic);
+        return {
+          doneInScope,
+          targetBasic,
+          encourage,
+          mastery,
+          finalScore: scoringMode === 'encourage' ? encourage : mastery,
+          alert: isRedAlert ? 'red' : isYellowAlert ? 'yellow' : 'green'
+        };
+      };
+
+      const handleExportCsv = () => {
+        if (classRecords.length === 0) return;
+        const headers = ['班級', '座號', '姓名', '單元6', '單元7', '單元8', '單元9', '採計題數', '觀念錯誤', '計算錯誤', '鼓勵達標制', '精熟扣分制', '學習狀態預警'];
+        const lines = classRecords.map(r => {
+          const sc = computeStudentScore(r);
+          const alertText = sc.alert === 'red' ? '紅燈(需優先輔導)' : sc.alert === 'yellow' ? '黃燈(留意進度/粗心)' : '綠燈(表現穩健)';
+          return [r.className, r.seat, r.name, r.u[0], r.u[1], r.u[2], r.u[3], `${sc.doneInScope}/${sc.targetBasic}`, r.conceptErrors, r.calcErrors, sc.encourage, sc.mastery, alertText].join(',');
+        });
+        const csvContent = '﻿' + [headers.join(','), ...lines].join('
+');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `601數學學習成果成績單_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      };
+
+      return (
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 pt-4">
+          {/* ==================== 強制實名登入遮罩 ==================== */}
+          {!appState.profile.isRegistered && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <form onSubmit={handleRegister} className="candy-card rounded-3xl p-6 sm:p-8 max-w-md w-full bg-white">
+                <div className="text-center mb-5">
+                  <div className="text-5xl mb-2">🐱🎒</div>
+                  <h2 className="text-2xl font-black text-amber-800">探險家報到處</h2>
+                  <p className="text-slate-600 text-sm sm:text-base mt-1">
+                    請先輸入你的座號與姓名，系統會自動記錄斷點進度，下次打開免重來！
+                  </p>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">班級</label>
+                    <input type="text" value={regClass} onChange={e => setRegClass(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl border-2 border-amber-300 font-bold text-lg focus:outline-none focus:border-amber-500" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">座號（必填數字）</label>
+                    <input type="number" min="1" max="45" required placeholder="例如：12" value={regSeat} onChange={e => setRegSeat(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl border-2 border-amber-300 font-bold text-lg focus:outline-none focus:border-amber-500" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">姓名（必填）</label>
+                    <input type="text" required placeholder="請輸入真實姓名" value={regName} onChange={e => setRegName(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl border-2 border-amber-300 font-bold text-lg focus:outline-none focus:border-amber-500" />
+                  </div>
+                  <button type="submit"
+                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xl shadow-lg candy-btn">
+                    🚀 開始數學糖果島冒險！
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* ==================== 頂部導覽列 ==================== */}
+          <header className="candy-card rounded-3xl p-4 sm:p-5 mb-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-amber-100 border-2 border-amber-400 flex items-center justify-center text-2xl shrink-0">
+                  🐱
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-xl sm:text-2xl font-black text-amber-900">六上數學糖果島大冒險</h1>
+                    <span className="bg-rose-500 text-white text-xs font-black px-2.5 py-1 rounded-full">
+                      康軒版 6~9 單元期末篇
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                    探險家：<strong>{appState.profile.className} 班 {appState.profile.seat} 號 {appState.profile.name}</strong>
+                    <button onClick={() => setAppState(prev => ({ ...prev, profile: { ...prev.profile, isRegistered: false } }))}
+                      className="ml-2 text-sky-600 underline font-bold">修改資料</button>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <a href="index.html"
+                  className="px-3.5 py-2 rounded-2xl bg-orange-50 border-2 border-orange-300 text-orange-800 font-bold text-sm hover:bg-orange-100 transition">
+                  🏝️ 回到期中篇 (1~5 單元)
+                </a>
+                <div className="px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-900 font-black text-sm sm:text-base">
+                  ⭐ 冒險星星：{appState.stars}
+                </div>
+              </div>
+            </div>
+
+            {/* 主分頁切換鈕 */}
+            <nav className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3 border-t-2 border-amber-100">
+              <button onClick={() => setTab('map')}
+                className={`py-2.5 px-3 rounded-2xl font-black text-sm sm:text-base transition ${tab === 'map' ? 'bg-amber-500 text-white shadow' : 'bg-amber-50 text-amber-900 hover:bg-amber-100'}`}>
+                🎯 冒險地圖闖關
+              </button>
+              <button onClick={() => setTab('lab')}
+                className={`py-2.5 px-3 rounded-2xl font-black text-sm sm:text-base transition ${tab === 'lab' ? 'bg-sky-600 text-white shadow' : 'bg-sky-50 text-sky-900 hover:bg-sky-100'}`}>
+                🔬 複合圖形實驗室
+              </button>
+              <button onClick={() => setTab('cards')}
+                className={`py-2.5 px-3 rounded-2xl font-black text-sm sm:text-base transition ${tab === 'cards' ? 'bg-emerald-600 text-white shadow' : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'}`}>
+                📖 重點秘笈卡片
+              </button>
+              <button onClick={() => setTab('dashboard')}
+                className={`py-2.5 px-3 rounded-2xl font-black text-sm sm:text-base transition ${tab === 'dashboard' ? 'bg-purple-600 text-white shadow' : 'bg-purple-50 text-purple-900 hover:bg-purple-100'}`}>
+                📊 學習歷程與教師後台
+              </button>
+            </nav>
+          </header>
+
+          {/* ==================== 分頁 1：冒險地圖闖關 ==================== */}
+          {tab === 'map' && (
+            <div className="space-y-5">
+              {/* 難度切換與四小島選擇 */}
+              <div className="candy-card rounded-3xl p-4 sm:p-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-amber-100">
+                  <div className="font-black text-slate-800 text-base sm:text-lg">⚔️ 挑戰難度切換</div>
+                  <div className="flex bg-amber-100 p-1.5 rounded-2xl border-2 border-amber-300">
+                    <button onClick={() => handleSelectLevel('basic')}
+                      className={`px-4 py-2 rounded-xl font-black text-sm sm:text-base transition ${appState.activeLevel === 'basic' ? 'bg-amber-500 text-white shadow' : 'text-amber-900'}`}>
+                      🌱 基礎核心闖關
+                    </button>
+                    <button onClick={() => handleSelectLevel('adv')}
+                      className={`px-4 py-2 rounded-xl font-black text-sm sm:text-base transition ${appState.activeLevel === 'adv' ? 'bg-rose-600 text-white shadow' : 'text-amber-900'}`}>
+                      🔥 菁英進階挑戰
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-4">
+                  {UNITS_META.map(u => {
+                    const doneCount = appState.completedIds.filter(id => id.startsWith(`u${u.id}_`)).length;
+                    const isActive = appState.activeUnit === u.id;
+                    return (
+                      <button key={u.id} onClick={() => handleSelectUnit(u.id)}
+                        className={`p-3 rounded-2xl border-2 text-left transition ${isActive ? 'bg-amber-500 text-white border-amber-600 shadow-md' : 'bg-white text-slate-800 border-slate-200 hover:bg-amber-50'}`}>
+                        <div className="flex items-center justify-between text-xs font-bold opacity-90">
+                          <span>{u.icon} 單元 {u.id}</span>
+                          <span>{doneCount} / 8 關</span>
+                        </div>
+                        <div className="font-black text-base sm:text-lg mt-1 truncate">{u.short}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 主題關卡戰鬥區 */}
+              <div className="candy-card rounded-3xl p-4 sm:p-6">
+                {/* 關卡節點進度列 */}
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-slate-100">
+                  <div>
+                    <span className="text-xs font-black px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 mr-2">
+                      {appState.activeLevel === 'basic' ? '🌱 基礎核心' : '🔥 菁英進階'}
+                    </span>
+                    <span className="font-black text-lg sm:text-xl text-slate-900">
+                      第 {currentQIdx + 1} 關：{currentQuestion.title}
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    {unitQuestions.map((q, idx) => {
+                      const isDone = appState.completedIds.includes(q.id);
+                      const isCurr = idx === currentQIdx;
+                      return (
+                        <button key={q.id}
+                          onClick={() => { setCurrentQIdx(idx); resetAttemptState(false); }}
+                          className={`w-9 h-9 rounded-xl font-black text-sm border-2 transition ${isCurr ? 'bg-amber-500 text-white border-amber-700 scale-105' : isDone ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-slate-100 text-slate-600 border-slate-300'}`}>
+                          {isDone ? '✓' : idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 題目＋圖解＋右側計算紙 */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-7 space-y-4">
+                    {appState.activeLevel === 'basic' && (
+                      <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 px-3.5 py-2 rounded-xl text-sm font-bold">
+                        💡 核心公式：{currentQuestion.formulaHint}
+                      </div>
+                    )}
+
+                    <div className="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed">
+                      {activeVariant.prompt}
+                    </div>
+
+                    <QuestionDiagram diagram={activeVariant.diagram} />
+
+                    {/* 提示與回饋氣泡 */}
+                    {feedbackMsg && (
+                      <div className={`p-4 rounded-2xl border-2 whitespace-pre-line font-bold text-sm sm:text-base ${
+                        feedbackMsg.type === 'success' ? 'bg-emerald-50 border-emerald-400 text-emerald-900' :
+                        feedbackMsg.type === 'swap' || feedbackMsg.type === 'scaffold' ? 'bg-purple-50 border-purple-400 text-purple-900' :
+                        'bg-rose-50 border-rose-400 text-rose-900 animate-shake'
+                      }`}>
+                        {feedbackMsg.text}
+                      </div>
+                    )}
+
+                    {/* 第一階段：先選正確算式 */}
+                    {stage === 1 && (
+                      <div className="space-y-2.5">
+                        <div className="font-black text-amber-900 text-base">
+                          【第 1 步】請先選出正確的解題算式：
+                          {lockSeconds > 0 && (
+                            <span className="ml-2 text-rose-600 bg-rose-100 px-2.5 py-0.5 rounded-full text-sm">
+                              ⏳ 請先閱讀提示（{lockSeconds} 秒後解鎖）
+                            </span>
+                          )}
+                        </div>
+                        {activeVariant.options.map((opt, idx) => (
+                          <button key={idx}
+                            disabled={lockSeconds > 0}
+                            onClick={() => handlePickFormula(idx)}
+                            className={`w-full text-left px-4 py-3.5 rounded-2xl border-2 font-black text-base sm:text-lg transition ${
+                              lockSeconds > 0
+                                ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                                : 'bg-white border-amber-300 text-slate-800 hover:bg-amber-50 hover:border-amber-500 candy-btn'
+                            }`}>
+                            ({String.fromCharCode(65 + idx)}) {opt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* 第二階段：算出正確數字（或分步拆解鷹架） */}
+                    {stage === 2 && !showScaffold && (
+                      <form onSubmit={handleCheckNumber} className="bg-sky-50 border-2 border-sky-300 rounded-2xl p-4 space-y-3">
+                        <div className="font-black text-sky-900 text-base">
+                          【第 2 步】算式：
+                          <span className="bg-white px-2.5 py-1 rounded-lg border border-sky-200 text-sky-700">
+                            {activeVariant.options[activeVariant.correctIdx]}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="number" step="any" required autoFocus
+                            placeholder="輸入計算結果"
+                            value={userInput}
+                            onChange={e => setUserInput(e.target.value)}
+                            className="flex-1 min-w-[150px] px-4 py-3 rounded-xl border-2 border-sky-400 font-black text-xl bg-white focus:outline-none focus:border-sky-600"
+                          />
+                          <span className="font-black text-slate-700 text-lg">{activeVariant.unit}</span>
+                          <button type="submit"
+                            className="px-6 py-3 rounded-xl bg-sky-600 text-white font-black text-lg shadow candy-btn">
+                            送出答案
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {/* 第二階段升級：分步拆解鷹架（錯滿 3 次自動展開） */}
+                    {stage === 2 && showScaffold && (
+                      <form onSubmit={handleCheckScaffold} className="bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 space-y-3">
+                        <div className="font-black text-purple-900 text-base">
+                          🧩 分步拆解鷹架（請依序填入每一小步的答案）：
+                        </div>
+                        {(activeVariant.steps || []).map((st, idx) => (
+                          <div key={idx} className="bg-white p-3 rounded-xl border border-purple-200">
+                            <div className="font-bold text-slate-800 text-sm sm:text-base mb-1.5">{st.label}</div>
+                            <input
+                              type="number" step="any" required
+                              placeholder="填寫此步驟數字"
+                              value={stepAnswers[idx] || ''}
+                              onChange={e => setStepAnswers(prev => ({ ...prev, [idx]: e.target.value }))}
+                              className="w-full px-3 py-2 rounded-lg border-2 border-purple-300 font-black text-lg"
+                            />
+                          </div>
+                        ))}
+                        <button type="submit"
+                          className="w-full py-3 rounded-xl bg-purple-600 text-white font-black text-lg shadow candy-btn">
+                          ✨ 檢查所有步驟並過關
+                        </button>
+                      </form>
+                    )}
+
+                    {/* 第三階段：過關下一題 */}
+                    {stage === 3 && (
+                      <div className="flex flex-wrap gap-3 pt-2">
+                        <button onClick={handleNextQuestion}
+                          className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-lg shadow-lg candy-btn">
+                          ➡️ 挑戰下一關
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 右側：手寫魔法計算紙 */}
+                  <div className="lg:col-span-5">
+                    <Scratchpad />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== 分頁 2：複合圖形互動拆解實驗室 ==================== */}
+          {tab === 'lab' && <LabSection />}
+
+          {/* ==================== 分頁 3：重點秘笈卡片 ==================== */}
+          {tab === 'cards' && <FormulaCards />}
+
+          {/* ==================== 分頁 4：學習歷程與教師後台 ==================== */}
+          {tab === 'dashboard' && (
+            <div className="space-y-6">
+              {/* 學生個人學習成果匯出卡 */}
+              <div className="candy-card rounded-3xl p-5 sm:p-6">
+                <h2 className="text-xl sm:text-2xl font-black text-amber-900 mb-2">
+                  📤 繳交學習成果代碼給老師（含單元 6、7、8、9 完成度與錯題分析）
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 mb-3">
+                  點擊下方橘色按鈕複製你的專屬代碼，貼到老師指定的 Google 表單或作業區即可！
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input type="text" readOnly value={progressCode}
+                    className="flex-1 px-4 py-3 rounded-2xl bg-amber-50 border-2 border-amber-300 font-mono text-sm text-slate-700" />
+                  <button onClick={handleCopyCode}
+                    className="px-6 py-3 rounded-2xl bg-amber-500 text-white font-black text-base shadow candy-btn shrink-0">
+                    {copySuccess ? '✅ 已複製代碼！' : '📋 一鍵複製成果代碼'}
+                  </button>
+                </div>
+
+                {/* 四單元進度條 */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+                  {UNITS_META.map(u => {
+                    const cnt = appState.completedIds.filter(id => id.startsWith(`u${u.id}_`)).length;
+                    return (
+                      <div key={u.id} className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">
+                        <div className="font-bold text-slate-700 text-sm">{u.icon} 單元 {u.id}</div>
+                        <div className="text-2xl font-black text-amber-700 my-1">{cnt} / 8 題</div>
+                        <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                          <div className="h-full bg-emerald-500" style={{ width: `${(cnt / 8) * 100}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 教師戰情後台與百分制自動結算 */}
+              <div className="candy-card rounded-3xl p-5 sm:p-6 border-purple-300">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-black text-purple-900">
+                      👩‍🏫 教師後台：全班學習成果彙整與百分制自動計分
+                    </h2>
+                    <p className="text-sm text-slate-600 mt-1">
+                      從 Google 表單整欄複製學生的 <code className="bg-slate-100 px-1.5 rounded">PI6789:...</code> 回應貼在下方，自動換算 100 分制成績並標示紅黃燈預警！
+                    </p>
+                  </div>
+                  {classRecords.length > 0 && (
+                    <button onClick={handleExportCsv}
+                      className="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white font-black text-sm shadow candy-btn shrink-0">
+                      📥 匯出 CSV 成績單
+                    </button>
+                  )}
+                </div>
+
+                {/* 教師計分規則設定列 */}
+                <div className="bg-purple-50 border-2 border-purple-200 rounded-2xl p-4 mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div>
+                    <div className="text-xs font-black text-purple-800 mb-1.5">1. 勾選目前開放採計的單元（每單元基礎 4 題達標）：</div>
+                    <div className="flex flex-wrap gap-2">
+                      {[6, 7, 8, 9].map(uid => (
+                        <button key={uid} onClick={() => toggleEnabledUnit(uid)}
+                          className={`px-3 py-1.5 rounded-xl font-bold text-sm border-2 ${enabledUnits.includes(uid) ? 'bg-purple-600 text-white border-purple-700' : 'bg-white text-slate-600 border-slate-300'}`}>
+                          {enabledUnits.includes(uid) ? '☑' : '☐'} 單元 {uid}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs font-black text-purple-800 mb-1.5">2. 選擇百分制計分方式：</div>
+                    <div className="flex bg-white p-1 rounded-xl border-2 border-purple-200">
+                      <button onClick={() => setScoringMode('encourage')}
+                        className={`px-3 py-1.5 rounded-lg font-bold text-sm ${scoringMode === 'encourage' ? 'bg-purple-600 text-white' : 'text-slate-700'}`}>
+                        鼓勵達標制
+                      </button>
+                      <button onClick={() => setScoringMode('mastery')}
+                        className={`px-3 py-1.5 rounded-lg font-bold text-sm ${scoringMode === 'mastery' ? 'bg-purple-600 text-white' : 'text-slate-700'}`}>
+                        精熟扣分制
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <textarea
+                  rows="3"
+                  placeholder="在此貼上單筆或多筆 PI6789:... 學習成果代碼（可直接從 Google 試算表整欄複製貼上）"
+                  value={importText}
+                  onChange={e => setImportText(e.target.value)}
+                  className="w-full p-3.5 rounded-2xl border-2 border-amber-400 font-mono text-sm focus:outline-none focus:border-purple-600"
+                />
+                <button onClick={handleImportCodes}
+                  className="mt-3 px-6 py-3 rounded-2xl bg-emerald-500 text-white font-black text-base shadow candy-btn">
+                  匯入並更新全班列表
+                </button>
+
+                {/* 班級成績與預警表格 */}
+                {classRecords.length > 0 && (
+                  <div className="overflow-x-auto mt-5">
+                    <table className="w-full text-left border-collapse text-sm sm:text-base">
+                      <thead>
+                        <tr className="bg-purple-100 text-purple-950 font-black">
+                          <th className="p-2.5 rounded-tl-xl">座號</th>
+                          <th className="p-2.5">姓名</th>
+                          <th className="p-2.5">U6</th>
+                          <th className="p-2.5">U7</th>
+                          <th className="p-2.5">U8</th>
+                          <th className="p-2.5">U9</th>
+                          <th className="p-2.5">觀念錯</th>
+                          <th className="p-2.5">計算錯</th>
+                          <th className="p-2.5">總分(100)</th>
+                          <th className="p-2.5 rounded-tr-xl">預警狀態</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 bg-white">
+                        {classRecords.map((r, idx) => {
+                          const sc = computeStudentScore(r);
+                          return (
+                            <tr key={idx} className="hover:bg-slate-50">
+                              <td className="p-2.5 font-black">{r.seat}</td>
+                              <td className="p-2.5 font-bold">{r.name}</td>
+                              <td className="p-2.5">{r.u[0]}/8</td>
+                              <td className="p-2.5">{r.u[1]}/8</td>
+                              <td className="p-2.5">{r.u[2]}/8</td>
+                              <td className="p-2.5">{r.u[3]}/8</td>
+                              <td className="p-2.5 font-bold text-rose-600">{r.conceptErrors}</td>
+                              <td className="p-2.5 font-bold text-amber-600">{r.calcErrors}</td>
+                              <td className="p-2.5 font-black text-lg text-purple-800">{sc.finalScore}</td>
+                              <td className="p-2.5 font-bold text-xs sm:text-sm">
+                                {sc.alert === 'red' && <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">🚨 紅燈需輔導</span>}
+                                {sc.alert === 'yellow' && <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">⚠️ 黃燈留意</span>}
+                                {sc.alert === 'green' && <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">✅ 綠燈穩健</span>}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
