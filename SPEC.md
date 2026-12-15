@@ -1,187 +1,79 @@
-# 產品技術規格書（SPEC.md）：六上數學糖果島大冒險（康軒版 6～9 單元期末篇 v2.1）
-
-* **文件版本**：v2.1（最終定稿・零白屏容錯與無痛資料遷移強化版）
-* **產品定位**：國小六年級數學（康軒版六上第 6～9 單元）遊戲化自主學習、互動幾何雙透視拆解與教師戰情評量平台
-* **目標受眾**：國小六年級學生（平板／手機／桌機跨裝置操作）、國小數學科任與級任教師
-* **部署與託管架構**：**零建置（Zero-Build）純前端單一 HTML 檔案（`part2.html`）**，託管於 GitHub Pages（`6A-115-Math`），教師透過 GitHub 網頁版拖拉上傳即可更新，無需架設後端或執行編譯指令。
-
----
-
-## 1. 技術棧選型與防白屏容錯架構（Tech Stack & Resilience）
-
-| 技術層級 | 選型方案 | 架構規範與防呆要求 |
-| :--- | :--- | :--- |
-| **部署結構** | **零建置單一 HTML（Zero-Build SPA）** | 維持單檔 `part2.html` 部署，與期中篇 `index.html`（1～5 單元）透過相對路徑雙向串接。 |
-| **核心框架** | **React 18 UMD + Babel Standalone** | 透過穩定 CDN 載入；**嚴格禁止在 JSX 模板字串內出現未轉義換行**（所有換行必須明確寫成 `\n`），避免 Babel 執行期拋出 `Unterminated string constant` 導致白屏。 |
-| **原生救援層** | **Native `<head>` `window.onerror` 攔截器** | 在載入 React/Babel 之前，於原生 JS 註冊全域錯誤監聽；若腳本編譯或執行異常，自動在 `#root` 渲染友善錯誤提示卡片與「🧹 一鍵清除損壞快取並重新載入」按鈕，**絕對杜絕全白畫面**。 |
-| **樣式系統** | **Tailwind CSS CDN + 自訂 CSS Variables** | 響應式斷點支援手機直立（`< 480px`）、平板橫直（`820px`）與桌機；所有互動按鈕強制 `min-height: 44px` 確保觸控友善。 |
-| **圖形引擎** | **參數化原生動態 SVG** | 由純 JSON 參數驅動繪圖，內建螞蟻爬行虛線動畫（`stroke-dashoffset`）與色塊平移旋轉（`transform`）。 |
-| **手寫計算紙** | **HTML5 Canvas (`PointerEvent`)** | 支援滑鼠、手指觸控與觸控筆低延遲書寫，支援藍筆、螢光筆、橡皮擦與網格底紋。 |
-| **資料持久化** | **Web Storage API (`localStorage`)** | 內建版本偵測與向下相容遷移引擎（Schema Migration），保護既有班級學生的過關紀錄。 |
-
----
-
-## 2. 頁面視圖與狀態路由規劃（View & State Routing）
-
-採用 **State-Driven SPA Routing（單頁視圖狀態切換）**，確保切換分頁時手寫計算紙筆跡與題目狀態不中斷：
-
-1. **前置守門員：`IdentityGateModal`（強制實名報到卡）**
-   * **觸發條件**：`localStorage` 讀取或遷移後，若 `student.seat` 或 `student.name` 為空值（防範產生「未具名探險家」）。
-   * **防呆規則**：班級（預設 `601`）、座號（`1～45` 正整數）、姓名（去除前後空白後 $\ge 2$ 字元）驗證通過後方可關閉彈窗進入主地圖。
-2. **視圖 A：`MapView`（冒險地圖與斷點續玩大廳）**
-   * 頂部顯示 `ResumeBanner`（自動斷點續玩橫幅），一鍵跳轉至上次未完成的關卡。
-   * 提供「難度切換器（🌱 基礎核心闖關 / 🔥 菁英進階挑戰）」與「四座單元小島卡片（單元 6、7、8、9）」。
-   * 依據教師設定的 `openUnits`（例如 `[6, 7]`），標示「⭐ 本週開放進度」徽章。
-3. **視圖 B：`BattleView`（雙重防猜題＋分步拆解戰鬥闖關）**
-   * 左欄：題幹敘述、公式小幫手（基礎模式顯示）、參數化 SVG 幾何圖形（複合圖形附「🐜 看周長 / 🎨 看面積」透視切換）。
-   * 右欄：兩段式作答面板（第一步：算式選擇 $\rightarrow$ 第二步：數值計算／分步拆解鷹架）＋ 圓圓精靈診斷提示框 ＋ 可折疊「✏️ 魔法計算紙」。
-4. **視圖 C：`LabView`（複合圖形與牛羊吃草雙透視實驗室）**
-   * 預設停留在**靜態原圖觀察模式**（不劇透答案），學生點擊 SVG 圖形本身才啟動拆解動畫。
-   * 提供「🐜 看周長（描邊）」與「🎨 看面積（塗色）」一鍵切換開關。
-5. **視圖 D：`CheatsheetView`（6～9 單元重點秘笈卡片）**
-   * 條列四大單元核心公式、單位換算階梯與高頻陷阱。
-6. **視圖 E：`ReportAndAdminView`（個人學習歷程 ＆ 教師戰情預警後台）**
-   * 學生端：四大單元進度條、通關時間軸、錯題筆記、一鍵複製 `PI6789:...` 戰績代碼。
-   * 教師端：批次貼上代碼解析器、開放計分單元勾選器（6/7/8/9）、百分制計分模式切換器、🚨 紅黃燈異常預警標記與 UTF-8 BOM CSV 匯出。
-
----
-
-## 3. 前端元件樹狀結構（Component Tree）
-
-```text
-App (全域狀態管理、v1->v2 localStorage 遷移器、openUnits 設定)
-├── GlobalErrorFallback        # 原生 JS 層級之白屏救援卡片（含清除快取按鈕）
-├── IdentityGateModal          # 首次進入強制實名防呆彈窗（班級/座號/姓名驗證）
-├── TopNavigationBar           # 品牌標題、星星計數器、5 大主視圖切換、回 1~5 單元連結
-├── MapView                    # 冒險地圖主畫面
-│   ├── ResumeBanner           # 自動斷點續玩提示橫幅
-│   ├── DifficultyToggle       # 基礎核心 vs. 菁英進階切換器
-│   ├── IslandSelectorGrid     # 單元 6、7、8、9 小島卡片
-│   └── StageNodeTrack         # 4 道關卡節點路線圖（已過關 / 可挑戰 / 未解鎖）
-├── BattleView                 # 戰鬥闖關畫面
-│   ├── QuestionCard           # 題幹、公式提示與圖形容器
-│   │   └── GeometryFigure     # 純 JSON 參數化動態 SVG 渲染器
-│   ├── TwoStepAnswerPanel     # 兩段式作答狀態機
-│   │   ├── Step1FormulaSelect # 第一階段：算式選擇（5 秒冷卻鎖定 + 錯 2 次換類似題）
-│   │   ├── Step2NumberInput   # 第二階段：數值輸入（錯滿 3 次展開分步拆解）
-│   │   ├── StepBreakdownBox   # 分步拆解鷹架小格子（逐格引導中間步驟）
-│   │   └── SpiritHintBox      # 圓圓精靈錯誤診斷與引導提示框
-│   └── ScratchpadCanvas       # HTML5 Canvas 手寫計算紙
-├── LabView                    # 複合圖形互動拆解實驗室
-│   ├── LabCategoryTabs        # 分類切換（複合鋪色面積 / 牛羊吃草轉彎專區）
-│   ├── LabModeToggle          # 「🐜 看周長（描邊）」vs.「🎨 看面積（塗色）」雙切開關
-│   └── InteractiveLabStage    # 共用 SVG 座標系統之點擊觸發動畫畫布 + 分步解析
-├── CheatsheetView             # 四大單元重點秘笈總整理
-└── ReportAndAdminView         # 學習歷程與教師戰情後台
-    ├── StudentProgressCard    # 個人資料檢視、單元進度條、PI6789 代碼一鍵複製
-    ├── StudentTimelineList    # 個人通關歷程時間軸與錯題診斷紀錄
-    └── TeacherDashboard       # 批次匯入代碼、計分規則設定器、紅黃燈預警總表與 CSV 匯出
-```
-
----
-
-## 4. 核心資料流與 Schema 設計（Data Flow & Schemas）
-
-### 4.1 舊版資料無痛向上遷移規範（Schema Migration）
-
-系統啟動初始化 `AppLocalState` 時，依序檢查 `candy-math-6a-part2-v6`（新版鍵值）與舊版鍵值（`candy-math-6a-part2-v5`、`candy_math_6a_part2_v2`）：
-1. 若偵測到舊版資料，**完整保留** `student.classCode`、`student.seat`、`student.name`、`stars`、`completed`（已過關題目字典）與 `logs`（錯誤紀錄）。
-2. 自動補齊新版預設欄位（如 `variantMap: {}`、`usedScaffold: false`），並寫入新版鍵值，確保班上已作答同學重新打開網頁時進度零遺失。
-
-### 4.2 題庫、變體題與分步拆解 Schema（`QuestionSchema`）
-
-所有題目與圖形均採純 JSON 宣告式結構，與視圖邏輯完全解耦：
-
-```typescript
-interface SubStep {
-  prompt: string;                 // 分步引導問題（例：「第 1 步：直徑 12 公分，半徑是多少公分？」）
-  answer: number;                 // 該步驟標準數值（例：6）
-  unitText: string;               // 單位（例：「公分」）
-}
-
-interface QuestionVariant {
-  stem: string;                   // 題幹文字
-  diagram: { type: string; params: Record<string, number | string> }; // SVG 繪圖參數
-  options: Array<{ id: string; expr: string; correct?: boolean; hl?: string; hint?: string }>;
-  answer: number;                 // 最終標準答案
-  stepHint: string;               // 算式提示
-  explain: string;                // 過關詳解
-  subSteps: SubStep[];            // 第二階段算錯達 3 次時展開的拆解小格子
-}
-
-interface QuestionItem {
-  id: string;                     // 題目唯一識別碼（如 'u6b1'）
-  unit: 6 | 7 | 8 | 9;
-  level: 'basic' | 'adv';
-  order: 1 | 2 | 3 | 4;
-  formulaReminder?: string;       // 基礎模式常駐公式提示
-  base: QuestionVariant;          // 預設主題目
-  variants: QuestionVariant[];    // 第一階段選錯達 2 次時自動切換的類似題變體
-}
-```
-
-### 4.3 互動實驗室共用座標系統規範（Unified SVG Lab Coordinate Spec）
-
-* 實驗室中每組模型（如風車四葉形、勾玉割補形、操場跑道、羊吃草 20m / 30m / 50m）必須定義**單一幾何路徑集合（Single Source of Geometry Paths）**。
-* 當切換 `viewMode === 'perimeter'`（周長模式）與 `viewMode === 'area'`（面積模式）時，**僅改變 SVG `<path>` 的 `fill`、`stroke` 與 `.ant-march` 動畫類別**，所有頂點座標、半徑與文字標籤位置必須 100% 維持不變，防止切換時畫面跳動。
-
-### 4.4 戰績代碼編碼協議（`PI6789:...`）
-
-維持 UTF-8 Base64 JSON 格式，完全向下相容既有 601 班學生繳交的代碼：
-
-```json
-{
-  "c": "601",
-  "s": "21",
-  "n": "楊家慈",
-  "st": 215,
-  "u": [8, 8, 8, 0],
-  "e": [3, 3]
-}
-```
-
----
-
-## 5. 關鍵業務邏輯與計分演算法（Business Logic）
-
-### 5.1 雙重防猜題與分步拆解狀態機
-
-1. **階段一：算式選擇（`phase = 's1'`）**
-   * **第 1 次選錯**：`s1Err + 1`，寫入錯題日誌，顯示精靈圖解提示並啟動 **5 秒強制閱讀冷卻倒數**（所有選項按鈕暫時 `disabled`）。
-   * **累計選錯 $\ge 2$ 次**：觸發 **動態類似題替換（Variant Swap）**，自動切換至 `variants` 中不同數字的同觀念題目並重置選項，徹底杜絕排除法盲猜。
-2. **階段二：數值計算與分步拆解鷹架（`phase = 's2'`）**
-   * **第 1～2 次算錯**：`s2Err + 1`，顯示精靈提示引導學生使用右側「魔法計算紙」列直式驗算。
-   * **累計算錯 $\ge 3$ 次**：自動展開 `subSteps` 分步拆解小格子（如先算半徑 $\rightarrow$ 再算 $r \times r$ $\rightarrow$ 最後乘 $3.14$），學生逐格填對中間步驟後即可過關。
-   * **數值容許誤差**：`Math.abs(input - answer) <= 0.005`。
-
-### 5.2 教師後台百分制計分公式（達標封頂＋抵銷扣分制）
-
-教師於後台勾選開放採計單元集合 $U_{selected}$（預設 `[6, 7]`）：
-* 開放單元總過關題數：$D_{total} = \sum_{u \in U_{selected}} \text{completedCount}(u)$
-* 開放單元基礎題達標門檻：$T_{basic} = 4 \times |U_{selected}|$（勾選 6、7 單元時為 $8$ 題）
-* 觀念錯誤總次數：$E_{concept}$；計算錯誤總次數：$E_{calc}$
-
-1. **模式 A：鼓勵達標制（平時作業用）**
-   $$\text{Score}_{encourage} = \min\left(100,\; 60 + 40 \times \frac{D_{total}}{T_{basic}}\right)$$
-2. **模式 B：精熟扣分制（測驗評量用・含超額進階題抵銷扣分機制）**
-   * 未封頂原始題數得分：$\text{RawScore} = 60 + 40 \times \frac{D_{total}}{T_{basic}}$（若學生多做進階題，超出 $T_{basic}$ 的部分可先抵銷錯誤扣分，最終再封頂 $100$ 分）。
-   $$\text{Score}_{mastery} = \min\left(100,\; \max\left(60,\; \text{RawScore} - 1.0 \times E_{concept} - 0.5 \times E_{calc}\right)\right)$$
-
-### 5.3 教師後台「🚨 學習異常紅黃燈預警」規則
-
-| 預警燈號 | 觸發條件 | 教學診斷與輔導建議 |
-| :--- | :--- | :--- |
-| 🔴 **紅燈（急需介入）** | `D_total < T_basic` **且** `(E_concept + E_calc) >= 15` | 進度落後且存在嚴重觀念卡關或盲猜行為，建議優先進行一對一補救。 |
-| 🟡 **黃燈（觀念試誤）** | `E_concept >= 10` | 雖有作答但第一階段選算式錯誤過多，建議抽問口頭說明列式理由。 |
-| 🟠 **黃燈（計算粗心）** | `E_calc >= 10` | 列式觀念正確但 `× 3.14` 或單位換算易粗心，建議要求使用計算紙驗算。 |
-| 🟢 **綠燈（表現穩健）** | 已達標且未觸發上述異常條件 | 觀念與計算皆穩健，可鼓勵挑戰進階關卡或擔任同儕小老師。 |
-
----
-
-## 6. 驗收標準（Acceptance Criteria）
-
-1. **零白屏與容錯驗收**：部署於 GitHub Pages 後頁面 100% 正常渲染；人工模擬腳本錯誤時，原生救援層能正確顯示錯誤提示與清除快取按鈕，不出現全白畫面。
-2. **無痛資料遷移驗收**：瀏覽器存有舊版 `localStorage` 紀錄時，重新整理升級為新版後，原有班級、座號、姓名、星星數與過關題目完整保留不遺失。
-3. **防猜題與鷹架驗收**：第一階段選錯 1 次觸發 5 秒冷卻、選錯 2 次自動換類似題；第二階段算錯 3 次自動展開分步拆解小格子。
-4. **實驗室雙透視驗收**：預設顯示靜態原圖，點擊圖形才啟動動畫；切換「🐜 看周長 / 🎨 看面積」時圖形座標不跳動。
-5. **教師後台與計分驗收**：貼上全班 `PI6789:...` 代碼並勾選「單元 6、7」後，準確依「達標封頂＋抵銷扣分制」算出 100 分制成績、顯示紅黃燈預警，且匯出的 CSV 檔以 Excel 開啟中文無亂碼。
+📐 技術規格書 (SPEC.md)：六上數學糖果島大冒險（幾何視覺重構版）文件版本：v2.3 (Production Ready - Full Geometry Calibration)目標檔案：part2.html (單一 HTML 檔案架構)角色定義：資深技術產品經理 (Tech PM) & 前端架構師核心目標：徹底修正「複合圖形互動拆解實驗室」中四大易錯幾何模型（wb1 風車四葉形、wb3 正方形內切同心圓、sheep1~3 牛羊吃草轉彎專區）的 SVG 座標比例、錨點對齊與「面積／周長」雙視角動畫邏輯。1. 技術棧選型 (Tech Stack)為確保小學教室平板、筆電與手機瀏覽器能免建置（Zero-Build）、零白屏、離線快取友善運行，維持單一檔案 CDN 架構：核心框架：React 18 (react.production.min.js / react-dom.production.min.js)即時轉譯：Babel Standalone (@babel/standalone)樣式系統：Tailwind CSS (CDN) + 自訂 CSS Keyframes（螞蟻線描邊動畫 .ant-march、微震動回饋 .animate-shake）圖形渲染引擎：原生動態向量繪圖（SVG <svg> + <path> / <circle> / <rect>），嚴禁使用靜態點陣圖（PNG/JPG），確保任意解析度縮放不失真，並支援 CSS transform 與 opacity 序列動畫拆解。狀態持久化：瀏覽器 localStorage（Key: candy_math_6a_part2_v2），內建舊版資料無痛遷移機制。2. 系統頁面與路由架構 (Routing & Navigation)本應用採用單頁應用狀態切換（State-driven View Routing），無需外部 Router 套件，避免離線開啟路徑錯誤：AuthModal（探險家實名報到遮罩）：阻斷式初始化層，綁定 className、seat、name。Header（全域導覽列）：顯示個人資訊、星星總數、返回總入口連結 (index.html)，以及四大主分頁切換器（activeTab）：map：冒險地圖闖關（單元 6～9 雙難度題庫、兩階段防猜題機制、手寫魔法計算紙）lab：複合圖形互動拆解實驗室（本次核心重構目標，含 11 組幾何模型）cards：重點秘笈卡片（四大單元公式與易錯點總結）dashboard：學習歷程與教師後台（Base64 成果代碼編解碼、2A 百分制自動算分、CSV 匯出）3. 核心幾何渲染與互動規格（本次重構重點）3.1 全域交互規範 (LabSection)固定題庫模式：數值為靜態結構化資料，無需動態表單輸入，確保圖形比例與算式精準對應。視角雙切開關 (viewMode)：area（看面積／塗色模式）：實心填滿鋪色區域（Fill），弱化非鋪色區域（淺底或虛線）。perimeter（看周長／描邊模式）：移除內部實心填色（fill="none"），將所有屬於該圖形封閉邊界的線段（含外圍邊界與內部挖空邊界）套用高對比色（#E11D48）與動態螞蟻線動畫（className="ant-march"）。點擊拆解動畫 (isAnim: boolean)：使用者點擊 SVG 畫布時切換狀態，觸發平滑的過渡動畫（transition: all 0.65s ease）。3.2 題型一：風車四葉形（同心圓環旋轉拼合）— ID: wb1A. 幾何構造與座標規範（對齊教科書正解）畫布基準：viewBox="0 0 300 220"，圓心座標 $O(150, 105)$。三層同心圓半徑比例：內層圓半徑 $r_1 = 40\text{px}$（代表實際 $10\text{ m}$）中層圓半徑 $r_2 = 60\text{px}$（代表實際 $10 + 5 = 15\text{ m}$）外層圓半徑 $r_3 = 80\text{px}$（代表實際 $10 + 5 + 5 = \mathbf{20\text{ m}}$）輔助線：最外圈繪製半徑 $r_3 = 80\text{px}$ 的完整虛線圓（stroke-dasharray="4 4"），並繪製十字中心軸線與直角符號。四象限塗色區塊分布（靜態原圖 isAnim === false）：第一象限（右上）：塗色「內層 1/4 扇形 ($0 \sim r_1$)」＋「最外層 1/4 圓環 ($r_2 \sim r_3$)」；中環 ($r_1 \sim r_2$) 留白。第二象限（左上）：塗色「中層 1/4 圓環 ($r_1 \sim r_2$)」；內層與外層留白。第三象限（左下）：塗色「內層 1/4 扇形 ($0 \sim r_1$)」＋「最外層 1/4 圓環 ($r_2 \sim r_3$)」；中環留白。第四象限（右下）：塗色「中層 1/4 圓環 ($r_1 \sim r_2$)」；內層與外層留白。尺寸標註：沿水平右軸標示三段間隔：10（$0 \sim r_1$）、5（$r_1 \sim r_2$）、5（$r_2 \sim r_3$），單位：公尺。B. 動畫拆解邏輯 (isAnim === true)動作定義：將「第二象限的中環」順時針旋轉 $+90^\circ$ 補入第一象限中環空缺；將「第四象限的中環」順時針旋轉 $+90^\circ$ 補入第三象限中環空缺。視覺結果：左右兩側無縫合體為兩個實心半圓（合起來即為 1 個半徑 $20\text{ m}$ 的完整大圓）。C. 公式與教學引導文案面積模式公式 (formulaArea)：鋪色面積 ＝ 旋轉補齊後合體為 1 個半徑 20m 的完整圓（20 × 20 × 3.14 ＝ 1256 平方公尺）周長模式公式 (formulaPerim)：鋪色周長 ＝ 外圍 1/2 圓弧(r=20) ＋ 中層 1/2 圓弧(r=15) ＋ 內層 1/2 圓弧(r=10) ＋ 十字直線段（需將所有紅線邊界相加）3.3 題型二：正方形內切同心圓（靶心回字圓）— ID: wb3A. 幾何構造與座標規範（對齊教科書正解，採算法 B）畫布基準：viewBox="0 0 300 220"，圖形中心點 $C(150, 105)$。幾何層級（由外而內）：外框正方形：邊長 $S = 140\text{px}$（代表實際 $10\text{ cm}$），左上角 $(80, 35)$，四角繪製直角記號。填色狀態：鋪色（淺綠 #A7F3D0）。內切大圓：圓心 $C(150, 105)$，半徑 $R = 70\text{px}$（代表實際 $5\text{ cm}$，剛好四邊相切於正方形）。填色狀態：挖空留白（#FFFFFF）。同心小圓：圓心 $C(150, 105)$，半徑 $r = 42\text{px}$（對應環寬 $2\text{ cm}$，故內圓半徑為 $5 - 2 = \mathbf{3\text{ cm}}$）。填色狀態：鋪色（淺綠 #A7F3D0）。尺寸標註：正方形上方與左側標示 10cm；右側白色圓環處繪製雙向虛線標註環寬 2cm。B. 動畫拆解邏輯 (isAnim === true) — 採「算法 B（同心圓環扣減法）」動作定義：點擊圖形後，中間「白色圓環（大圓 $R=5$ 減 小圓 $r=3$）」高亮為粉紅色虛線環並向右平移抽離（translateX(85px)），而原本正方形挖空處瞬間補滿綠色，讓學生直觀看見：鋪色面積 ＝ 完整正方形面積 − 抽離出來的白色圓環面積。C. 公式與教學引導文案面積模式公式 (formulaArea)：鋪色面積 ＝ 正方形面積 − 白色圓環面積 ＝ 10 × 10 − (5 × 5 − 3 × 3) × 3.14 ＝ 49.76 平方公分周長模式公式 (formulaPerim)：鋪色周長 ＝ 正方形外框周長 ＋ 內切大圓周長 ＋ 中心小圓周長 ＝ 10 × 4 ＋ 10 × 3.14 ＋ 6 × 3.14 ＝ 90.24 公分(註：周長模式下，正方形四邊、大圓圓周、小圓圓周三組線條必須同時亮起紅色螞蟻線)3.4 題型三：牛羊吃草轉彎專區（絕對等比例尺重構）— ID: sheep1, sheep2, sheep3A. 統一畫布與絕對比例尺規範（解決比例失真與錨點偏移）畫布基準：viewBox="0 0 380 280"（加大畫布以容納 $50\text{m}$ 扇形展開，三題共用完全相同的比例尺）。絕對比例尺定義：設定 $1\text{ m} = 2.6\text{ px}$（三題數值嚴格固定，切換題目時倉庫大小完全不變，讓學生直觀感受繩長 $20\text{m} \rightarrow 30\text{m} \rightarrow 50\text{m}$ 的範圍擴張！）：倉庫尺寸（固定不變）：長 $40\text{ m} = \mathbf{104\text{ px}}$，寬 $20\text{ m} = \mathbf{52\text{ px}}$。倉庫四角精準座標錨點：拴羊點（右下角頂點）：$P_{\text{anchor}} = (170, 145)$右上角轉彎頂點：$P_{\text{topRight}} = (170, 93)$（即 $145 - 52$）左下角轉彎頂點：$P_{\text{bottomLeft}} = (66, 145)$（即 $170 - 104$）左上角頂點：$P_{\text{topLeft}} = (66, 93)$B. 三題精準幾何半徑與圓心錨點對照表題型 ID繩長 LLL主扇形（3/4 圓）圓心：Panchor(170,145)P_{\text{anchor}}(170, 145)Panchor​(170,145)右上轉角小扇形（1/4 圓）圓心：PtopRight(170,93)P_{\text{topRight}}(170, 93)PtopRight​(170,93)左下轉角小扇形（1/4 圓）圓心：PbottomLeft(66,145)P_{\text{bottomLeft}}(66, 145)PbottomLeft​(66,145)sheep1$20\text{ m}$$R = 20\text{m} = \mathbf{52\text{px}}$(剛好切齊右上與底邊中點)無（未超過 $20\text{m}$ 牆壁）無（未超過 $40\text{m}$ 牆壁）sheep2$30\text{ m}$$R = 30\text{m} = \mathbf{78\text{px}}$(底邊停在距左下角 $10\text{m}$ 處)$r_1 = 30 - 20 = 10\text{m} = \mathbf{26\text{px}}$(高度剛好為倉庫牆高的一半)無（$30\text{m} < 40\text{m}$，未到左下角）sheep3$50\text{ m}$$R = 50\text{m} = \mathbf{130\text{px}}$(向右下與上方大幅展開)$r_1 = 50 - 20 = 30\text{m} = \mathbf{78\text{px}}$(高出倉庫上緣 $10\text{m}$，向左涵蓋 $3/4$ 屋頂)$r_2 = 50 - 40 = 10\text{m} = \mathbf{26\text{px}}$(精準貼齊左下角向外展開)C. 兩階段視覺狀態與序列動畫邏輯 (isAnim)靜態原圖狀態 (isAnim === false — 未拆解前)：視覺呈現：所有可吃草範圍（主扇形＋轉角小扇形）皆統一填滿單一草綠色（#86EFAC），且內部轉角交界處不畫分割線，呈現為一塊連續完整的「不規則草皮吃草區」，並繪製紅色繩索與小羊圖示。引導提示：觀察原圖：小羊被繩子拉緊後，在倉庫外圍踩出的完整草地範圍點擊拆解狀態 (isAnim === true — 序列亮起色塊)：點擊圖形後，草地範圍依據幾何轉折順序依序亮起分色塊與內部白色虛線分割線（透過 CSS transition-delay 實現序列登場）：第 1 步（delay: 0ms）：主 3/4 圓扇形轉為天藍色（#7DD3FC）。第 2 步（delay: 300ms，適用 sheep2, sheep3）：右上角折彎多出的 1/4 圓轉為粉紅色（#F472B6），並標示剩餘繩長半徑。第 3 步（delay: 600ms，適用 sheep3）：左下角折彎多出的 1/4 圓轉為亮橘色（#FBBF24），並標示剩餘繩長半徑 10m。D. 周長模式 (viewMode === 'perimeter') 邊界定義切換至「🐜 看周長（描邊）」時，隱藏所有內部分割線，僅針對整塊吃草區域的最外圍封閉邊界繪製高對比紅色螞蟻線（stroke="#E11D48"、className="ant-march"），包含：外圍所有圓弧段（大 3/4 圓弧 ＋ 各轉角 1/4 圓弧）。貼著倉庫外牆的直線段（未被吃草範圍覆蓋到的暴露牆邊，或繩子拉直貼牆的邊界線），讓學生清楚看見「吃草區域外圍圍一圈柵欄」的總長度。4. 元件結構樹 (Component Hierarchy)App (Root State Container & LocalStorage Sync)
+ ├── AuthModal (強制座號/姓名登錄遮罩)
+ ├── Header (個人資訊、星星計數器、4大分頁導覽)
+ ├── MapView (分頁1：冒險地圖闖關)
+ │    ├── UnitDifficultySelector (單元 6~9 與 基礎/進階 切換)
+ │    ├── QuestionStageCard (題幹、QuestionDiagram、兩階段作答與分步鷹架)
+ │    └── Scratchpad (HTML5 Canvas 手寫魔法計算紙)
+ ├── LabSection (分頁2：複合圖形互動拆解實驗室)  <-- [本次修改核心]
+ │    ├── ViewModeToggle (周長描邊 vs. 面積塗色切換器)
+ │    ├── ModelSelectorGrid (8種經典複合圖形 + 3種牛羊吃草專區)
+ │    ├── InteractiveSvgCanvas (動態 SVG 繪圖、絕對比例尺座標與序列動畫舞台)
+ │    └── FormulaExplanationPanel (動態公式卡與分步拆解說明)
+ ├── FormulaCards (分頁3：重點秘笈卡片)
+ └── TeacherDashboard (分頁4：學生代碼匯出 & 教師全班 2A 算分與 CSV 匯出)
+5. 資料結構設計 (Data Schema)在 LAB_MODELS 陣列中，針對本次重構的模型更新為以下結構：const LAB_MODELS = [
+  {
+    id: 'wb1',
+    cat: 'area',
+    name: '風車四葉形（同心圓旋轉拼合）',
+    dimensions: { r1: 10, r2: 15, r3: 20, unit: '公尺' },
+    formulaPerim: '鋪色周長 ＝ 外弧(r=20) ＋ 中弧(r=15) ＋ 內弧(r=10) ＋ 十字直線段',
+    formulaArea: '鋪色面積 ＝ 旋轉補齊後合體為 1 個半徑 20m 的完整圓（20 × 20 × 3.14）',
+    steps: [
+      '第 1 步（觀察原圖）：由內到外半徑分別為 10m、15m、20m，四個象限的扇形與圓環交錯分布。',
+      '第 2 步（點擊圖形拆解）：將左上與右下的中層圓環旋轉 90° 補進空缺，無縫拼成「1 個半徑 20m 的完整大圓」！'
+    ]
+  },
+  // ... wb2 勾玉割補形 ...
+  {
+    id: 'wb3',
+    cat: 'area',
+    name: '正方形內切同心圓（扣圓環法）',
+    dimensions: { side: 10, bigR: 5, ringWidth: 2, smallR: 3, unit: '公分' },
+    formulaPerim: '鋪色周長 ＝ 正方形四邊 ＋ 大圓周長 ＋ 小圓周長（10×4 ＋ 10×3.14 ＋ 6×3.14）',
+    formulaArea: '鋪色面積 ＝ 正方形面積 − 白色圓環面積 ＝ 10×10 − (5×5 − 3×3)×3.14',
+    steps: [
+      '第 1 步（算出大小圓半徑）：正方形邊長 10cm，故內切大圓半徑為 10÷2＝5cm；白色環寬 2cm，故中心小圓半徑為 5−2＝3cm。',
+      '第 2 步（點擊圖形拆解）：整張正方形其實只被挖掉中間一圈「白色圓環」！用正方形面積減去圓環面積即可算出答案。'
+    ]
+  },
+  // ... wb4 ~ wb8 ...
+  {
+    id: 'sheep1',
+    cat: 'sheep',
+    name: '羊吃草（繩長 20m 未超牆）',
+    dimensions: { barnW: 40, barnH: 20, rope: 20, scalePxPerM: 2.6 },
+    formulaPerim: '外圍周長 ＝ 3/4 圓弧(r=20) ＋ 兩段貼牆直線(20m × 2)',
+    formulaArea: '吃草面積 ＝ 3/4 個圓（20 × 20 × 3.14 × 3 ÷ 4 ＝ 942 平方公尺）',
+    steps: [
+      '第 1 步（觀察原圖）：倉庫長 40m、寬 20m，繩長剛好 20m，在草地上踩出單一連續草綠色區域。',
+      '第 2 步（點擊圖形拆解）：倉庫牆角擋住 1/4 圓，小羊在外面可繞出「3/4 個圓」！'
+    ]
+  },
+  {
+    id: 'sheep2',
+    cat: 'sheep',
+    name: '羊吃草（繩長 30m 繞過一角）',
+    dimensions: { barnW: 40, barnH: 20, rope: 30, turnTopR: 10, scalePxPerM: 2.6 },
+    formulaPerim: '外圍周長 ＝ 大 3/4 弧(r=30) ＋ 小 1/4 弧(r=10) ＋ 暴露牆邊與繩長',
+    formulaArea: '吃草面積 ＝ 藍色 3/4 圓(r=30) ＋ 粉紅 1/4 圓(r=10) ＝ 2198 平方公尺',
+    steps: [
+      '第 1 步（藍色大扇形）：繩長 30m 先掃過倉庫外面 3/4 圓（r=30），注意底邊距左下角還有 10m。',
+      '第 2 步（粉紅轉角小扇形）：遇到寬 20m 的右上牆角折彎後，多出 30−20＝10m 繩子再掃出 1/4 圓（r=10）！'
+    ]
+  },
+  {
+    id: 'sheep3',
+    cat: 'sheep',
+    name: '羊吃草（繩長 50m 繞過兩角！）',
+    dimensions: { barnW: 40, barnH: 20, rope: 50, turnTopR: 30, turnLeftR: 10, scalePxPerM: 2.6 },
+    formulaPerim: '外圍周長 ＝ 大 3/4 弧(r=50) ＋ 右上 1/4 弧(r=30) ＋ 左下 1/4 弧(r=10) ＋ 暴露牆邊與繩長',
+    formulaArea: '吃草面積 ＝ 藍 3/4 圓(r=50) ＋ 粉 1/4 圓(r=30) ＋ 橘 1/4 圓(r=10)',
+    steps: [
+      '第 1 步（藍色大扇形）：繩長 50m 同時超過寬 20m 與長 40m，先掃出半徑 50m 的 3/4 圓。',
+      '第 2 步（雙轉角兩小扇形）：右上角多出 50−20＝30m 掃出粉紅 1/4 圓（高出屋頂 10m）；左下角多出 50−40＝10m 再掃出橘色 1/4 圓！'
+    ]
+  }
+];
+6. 驗收標準 (Acceptance Criteria)前端工程師完成實作後，需通過以下 5 項自我檢測（QA Checklist）：風車與同心圓幾何精準度：wb1 必須呈現三層同心圓（標示 10、5、5）交錯塗色與外圍虛線圓；wb3 必須呈現正方形（標示 10cm）內切大圓與同心小圓（標示環寬 2cm），四角具備直角記號，且點擊後採「算法 B」抽離白色圓環。羊吃草絕對比例尺一致性：在 sheep1、sheep2、sheep3 之間切換時，倉庫尺寸（$104\text{px} \times 52\text{px}$）必須完全靜止不縮放；sheep2 的粉紅扇形半徑（$26\text{px}$）須精準為倉庫高度（$52\text{px}$）的一半；sheep3 的粉紅扇形（$78\text{px}$）須明顯高出倉庫頂端 $26\text{px}$（$10\text{m}$），且橘色扇形圓心精準鎖定在倉庫左下角頂點。羊吃草兩階段動畫體驗：未點擊前（isAnim === false）必須顯示單一草綠色完整區域、無內部分割線；點擊後依序亮起藍色 $\rightarrow$ 粉紅 $\rightarrow$ 橘色色塊。周長模式邊界完整性：切換至「🐜 看周長（描邊）」時，wb3 的三層封閉線條須同時亮起紅線；sheep1~3 則僅亮起最外圍封閉邊界（不含內部分割線）。單檔穩定性：所有修改均封裝於 part2.html 內，不破壞原有的 6 秒防白屏機制、localStorage 遷移與教師後台算分功能。
